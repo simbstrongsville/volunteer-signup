@@ -1,0 +1,389 @@
+<?php
+/**
+ * Public side: the [volunteer_signups] shortcode, the signup form handler,
+ * and the pages behind email links (?vsu=confirm|manage|unsubscribe).
+ *
+ * Shortcode attributes:
+ *   group="concessions"   only events in that signup group (comma list ok)
+ *   description="no"      hide event descriptions
+ * Put it on any page, e.g. the concessions volunteer page, in place of the
+ * old signup links. The page is marked no-cache so spot counts stay live.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_shortcode( 'volunteer_signups', 'vsu_shortcode' );
+
+add_action( 'wp_enqueue_scripts', function () {
+	wp_register_style( 'vsu-public', VSU_URL . 'assets/public.css', array(), VSU_VERSION );
+} );
+
+// Pages with the shortcode must not be cached (spots left, messages).
+add_action( 'template_redirect', function () {
+	if ( is_singular() ) {
+		$post = get_queried_object();
+		if ( $post && isset( $post->post_content ) && has_shortcode( $post->post_content, 'volunteer_signups' ) ) {
+			if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+				define( 'DONOTCACHEPAGE', true );
+			}
+			nocache_headers();
+		}
+	}
+}, 5 );
+
+function vsu_shortcode( $atts ) {
+	$atts = shortcode_atts( array( 'group' => '', 'description' => 'yes' ), $atts, 'volunteer_signups' );
+	wp_enqueue_style( 'vsu-public' );
+
+	$events = vsu_visible_events( $atts['group'] );
+	$out    = '<div class="vsu">';
+	$out   .= vsu_flash_message();
+
+	if ( ! $events ) {
+		$out .= '<p class="vsu-empty">' . esc_html__( 'No volunteer signups are open right now.', 'volunteer-signup' ) . '</p>';
+	}
+	foreach ( $events as $event_id ) {
+		$out .= vsu_render_event( $event_id, 'no' !== $atts['description'] );
+	}
+	$next = vsu_setting( 'auto_release' ) ? (string) vsu_setting( 'next_release' ) : '';
+	if ( $next && vsu_ts( $next ) > vsu_ts( vsu_now() ) ) {
+		/* translators: %s: date */
+		$out .= '<p class="vsu-next">' . esc_html( sprintf( __( 'More signups open %s.', 'volunteer-signup' ), wp_date( 'l, F j', vsu_ts( $next ) ) ) ) . '</p>';
+	}
+	return $out . '</div>';
+}
+
+function vsu_flash_message() {
+	if ( empty( $_GET['vsu_msg'] ) ) {
+		return '';
+	}
+	$code = sanitize_key( wp_unslash( $_GET['vsu_msg'] ) );
+	$msgs = array(
+		'sent'    => array( 'ok', __( 'Almost done! We sent you an email. Click the link in it to confirm your spot. (Check your spam folder if you don\'t see it.)', 'volunteer-signup' ) ),
+		'resent'  => array( 'ok', __( 'You already started this signup, so we sent the confirmation email again. Click the link in it to confirm your spot.', 'volunteer-signup' ) ),
+		'already' => array( 'ok', __( 'You\'re already signed up for that shift. Check your email for the details.', 'volunteer-signup' ) ),
+		'full'    => array( 'err', __( 'Sorry, that shift just filled up. Please pick another one.', 'volunteer-signup' ) ),
+		'closed'  => array( 'err', __( 'Sorry, signups for that shift are closed.', 'volunteer-signup' ) ),
+		'overlap' => array( 'err', __( 'You\'re already signed up for another shift at that time.', 'volunteer-signup' ) ),
+		'invalid' => array( 'err', __( 'Please enter your name and a valid email address.', 'volunteer-signup' ) ),
+		'slow'    => array( 'err', __( 'Too many signups from your connection. Please wait a while and try again.', 'volunteer-signup' ) ),
+		'error'   => array( 'err', __( 'Something went wrong. Please try again.', 'volunteer-signup' ) ),
+		'mail'    => array( 'err', __( 'We saved your spot but could not send the confirmation email. Please check your email address, or contact us.', 'volunteer-signup' ) ),
+	);
+	if ( ! isset( $msgs[ $code ] ) ) {
+		return '';
+	}
+	return '<div class="vsu-msg vsu-msg-' . esc_attr( $msgs[ $code ][0] ) . '" role="status" id="vsu-msg">' . esc_html( $msgs[ $code ][1] ) . '</div>';
+}
+
+function vsu_render_event( $event_id, $show_description = true ) {
+	$event  = get_post( $event_id );
+	$shifts = vsu_event_shifts( $event_id );
+	$loc    = vsu_event_location( $event_id );
+
+	$out  = '<section class="vsu-event" id="vsu-event-' . (int) $event_id . '">';
+	$out .= '<h3 class="vsu-event-title">' . esc_html( get_the_title( $event ) ) . '</h3>';
+	$out .= '<p class="vsu-event-when">' . esc_html( vsu_fmt_date( vsu_event_date( $event_id ) ) ) . ( $loc ? ' · ' . esc_html( $loc ) : '' ) . '</p>';
+	if ( $show_description && trim( wp_strip_all_tags( $event->post_content ) ) ) {
+		$out .= '<div class="vsu-event-desc">' . wp_kses_post( wpautop( $event->post_content ) ) . '</div>';
+	}
+	if ( ! $shifts ) {
+		$out .= '<p>' . esc_html__( 'Shifts coming soon.', 'volunteer-signup' ) . '</p>';
+	}
+	$out .= '<ul class="vsu-shifts">';
+	foreach ( $shifts as $shift ) {
+		$out .= vsu_render_shift( $shift );
+	}
+	return $out . '</ul></section>';
+}
+
+function vsu_render_shift( $shift ) {
+	$reason = vsu_shift_closed_reason( $shift );
+	$full   = $shift->left <= 0;
+	$cls    = 'vsu-shift' . ( $reason ? ' vsu-shift-closed' : '' );
+	$out    = '<li class="' . $cls . '" id="vsu-shift-' . (int) $shift->id . '">';
+	$out   .= '<div class="vsu-shift-head"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span>'
+		. ' <span class="vsu-shift-time">' . esc_html( vsu_fmt_span( $shift->start_at, $shift->end_at ) ) . '</span>';
+	if ( $full ) {
+		$spots = __( 'Full', 'volunteer-signup' );
+	} else {
+		/* translators: 1: spots left, 2: total spots */
+		$spots = sprintf( _n( '%1$d of %2$d spot left', '%1$d of %2$d spots left', $shift->left, 'volunteer-signup' ), $shift->left, $shift->spots );
+	}
+	$out .= ' <span class="vsu-shift-spots' . ( $full ? ' vsu-full' : '' ) . '">' . esc_html( $spots ) . '</span></div>';
+	if ( trim( (string) $shift->description ) ) {
+		$out .= '<div class="vsu-shift-desc">' . nl2br( esc_html( $shift->description ) ) . '</div>';
+	}
+	if ( ! $reason ) {
+		$out .= vsu_render_form( $shift );
+	} elseif ( ! $full ) {
+		$out .= '<div class="vsu-shift-note">' . esc_html( $reason ) . '</div>';
+	}
+	return $out . '</li>';
+}
+
+function vsu_render_form( $shift ) {
+	$id     = (int) $shift->id;
+	$return = get_permalink() ? get_permalink() : home_url( add_query_arg( array() ) );
+	$ts     = time();
+	$out    = '<details class="vsu-signup"><summary class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</summary>';
+	$out   .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-form">';
+	$out   .= '<input type="hidden" name="action" value="vsu_signup">';
+	$out   .= '<input type="hidden" name="shift" value="' . $id . '">';
+	$out   .= '<input type="hidden" name="return" value="' . esc_url( $return ) . '">';
+	$out   .= '<input type="hidden" name="ts" value="' . $ts . '-' . esc_attr( substr( wp_hash( 'vsu-ts|' . $ts ), 0, 12 ) ) . '">';
+	$out   .= '<p class="vsu-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>';
+	$out   .= '<p><label for="vsu-name-' . $id . '">' . esc_html__( 'Your name', 'volunteer-signup' ) . '</label><input type="text" id="vsu-name-' . $id . '" name="name" required maxlength="100" autocomplete="name"></p>';
+	$out   .= '<p><label for="vsu-email-' . $id . '">' . esc_html__( 'Email', 'volunteer-signup' ) . '</label><input type="email" id="vsu-email-' . $id . '" name="email" required maxlength="190" autocomplete="email"></p>';
+	if ( vsu_setting( 'ask_phone' ) ) {
+		$out .= '<p><label for="vsu-phone-' . $id . '">' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</label><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></p>';
+	}
+	$out .= '<p><button type="submit" class="vsu-button">' . esc_html__( 'Sign up for this shift', 'volunteer-signup' ) . '</button></p>';
+	$out .= '<p class="vsu-small">' . esc_html__( 'We\'ll email you a link to confirm. Your spot is final once you click it.', 'volunteer-signup' ) . '</p>';
+	return $out . '</form></details>';
+}
+
+/* ---------- Form handler ---------- */
+
+add_action( 'admin_post_nopriv_vsu_signup', 'vsu_handle_signup' );
+add_action( 'admin_post_vsu_signup', 'vsu_handle_signup' );
+function vsu_handle_signup() {
+	$return   = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['return'] ?? '' ) ), home_url( '/' ) );
+	$shift_id = absint( $_POST['shift'] ?? 0 );
+	$done     = function ( $code ) use ( $return, $shift_id ) {
+		$url = add_query_arg( array( 'vsu_msg' => $code ), remove_query_arg( 'vsu_msg', $return ) ) . '#vsu-msg';
+		wp_safe_redirect( $url );
+		exit;
+	};
+
+	// Bots: honeypot filled in, or the form sent within 2 seconds of loading.
+	$ts = explode( '-', (string) wp_unslash( $_POST['ts'] ?? '' ) );
+	if ( '' !== trim( (string) wp_unslash( $_POST['website'] ?? '' ) )
+		|| 2 !== count( $ts )
+		|| ! hash_equals( substr( wp_hash( 'vsu-ts|' . (int) $ts[0] ), 0, 12 ), $ts[1] )
+		|| time() - (int) $ts[0] < 2 ) {
+		$done( 'error' );
+	}
+
+	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	$phone = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	if ( '' === $name || ! is_email( $email ) ) {
+		$done( 'invalid' );
+	}
+
+	// Rate limit: 15 signups an hour from one address.
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$key = 'vsu_rl_' . md5( $ip );
+	$n   = (int) get_transient( $key );
+	if ( $n >= (int) apply_filters( 'vsu_rate_limit', 15 ) ) {
+		$done( 'slow' );
+	}
+	set_transient( $key, $n + 1, HOUR_IN_SECONDS );
+
+	$shift = vsu_get_shift( $shift_id );
+	$vol   = vsu_get_volunteer_by_email( $email );
+
+	// Same person, same shift: don't make a second one.
+	if ( $shift && $vol ) {
+		$existing = vsu_find_active_signup( $vol->id, $shift->id );
+		if ( $existing && 'confirmed' === $existing->status ) {
+			$done( 'already' );
+		}
+		if ( $existing && ! vsu_shift_closed_reason( $shift, $existing->id ) ) {
+			global $wpdb;
+			// Restart the hold and send the link again.
+			$wpdb->update( vsu_table( 'signups' ), array( 'status' => 'pending', 'created_at' => vsu_now() ), array( 'id' => $existing->id ) );
+			vsu_send_confirm_request( vsu_get_signup( $existing->id ) );
+			$done( 'resent' );
+		}
+	}
+
+	$reason = vsu_shift_closed_reason( $shift );
+	if ( $reason ) {
+		$done( $shift && $shift->left <= 0 ? 'full' : 'closed' );
+	}
+	if ( $vol && vsu_find_overlap( $vol->id, $shift ) ) {
+		$done( 'overlap' );
+	}
+
+	$vol    = vsu_upsert_volunteer( $email, $name, $phone );
+	$signup = vsu_create_signup( $shift, $vol, 'pending', 'web' );
+	if ( is_wp_error( $signup ) ) {
+		$done( 'vsu_full' === $signup->get_error_code() ? 'full' : 'error' );
+	}
+	$done( vsu_send_confirm_request( $signup ) ? 'sent' : 'mail' );
+}
+
+/* ---------- Email link pages ---------- */
+
+add_action( 'template_redirect', 'vsu_link_pages', 1 );
+function vsu_link_pages() {
+	if ( empty( $_GET['vsu'] ) ) {
+		return;
+	}
+	$action = sanitize_key( wp_unslash( $_GET['vsu'] ) );
+	if ( ! in_array( $action, array( 'confirm', 'manage', 'unsubscribe' ), true ) ) {
+		return;
+	}
+	nocache_headers();
+	header( 'X-Robots-Tag: noindex, nofollow' );
+	header( 'Referrer-Policy: no-referrer' );
+
+	if ( 'unsubscribe' === $action ) {
+		vsu_page_unsubscribe();
+	}
+
+	$token  = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
+	$signup = vsu_get_signup_by_token( $token );
+	$ctx    = vsu_signup_context( $signup );
+	if ( ! $ctx ) {
+		vsu_render_page( __( 'Link not found', 'volunteer-signup' ), '<p>' . esc_html__( 'This link is not valid any more. If you copied it, make sure you got all of it.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+	}
+
+	if ( 'confirm' === $action ) {
+		$result = vsu_confirm_signup( $signup );
+		$signup = vsu_get_signup( $signup->id );
+		$ctx    = vsu_signup_context( $signup );
+		switch ( $result ) {
+			case 'confirmed':
+			case 'already':
+				vsu_render_page(
+					__( 'You\'re signed up!', 'volunteer-signup' ),
+					'<p class="vsu-msg vsu-msg-ok">' . esc_html__( 'Thank you! Your spot is confirmed. We\'ll email you a reminder before your shift.', 'volunteer-signup' ) . '</p>'
+					. vsu_page_details( $ctx ) . vsu_page_manage_link( $signup ) . vsu_page_back()
+				);
+				// No break: vsu_render_page exits.
+			case 'cancelled':
+				vsu_render_page( __( 'Signup cancelled', 'volunteer-signup' ), '<p>' . esc_html__( 'This signup was cancelled earlier, so there is nothing to confirm. You\'re welcome to sign up again.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+			case 'full':
+				vsu_render_page( __( 'Sorry, this shift filled up', 'volunteer-signup' ), '<p>' . esc_html__( 'Your spot was released because it wasn\'t confirmed in time, and the shift is now full. Please pick another shift.', 'volunteer-signup' ) . '</p>' . vsu_page_details( $ctx ) . vsu_page_back() );
+			default:
+				vsu_render_page( __( 'Signups closed', 'volunteer-signup' ), '<p>' . esc_html__( 'This shift has already started, so it can\'t be confirmed.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+		}
+	}
+
+	vsu_page_manage( $signup, $ctx );
+}
+
+function vsu_page_manage( $signup, $ctx ) {
+	$msg  = '';
+	$open = vsu_ts( $ctx['shift']->start_at ) > vsu_ts( vsu_now() );
+
+	if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && $open ) {
+		$do = sanitize_key( wp_unslash( $_POST['do'] ?? '' ) );
+		if ( 'cancel' === $do && in_array( $signup->status, array( 'confirmed', 'pending', 'expired' ), true ) ) {
+			vsu_cancel_signup( $signup->id );
+			vsu_send_cancelled( vsu_get_signup( $signup->id ) );
+			vsu_render_page( __( 'Signup cancelled', 'volunteer-signup' ), '<p class="vsu-msg vsu-msg-ok">' . esc_html__( 'Your signup is cancelled. Thanks for letting us know, so someone else can take the spot.', 'volunteer-signup' ) . '</p>' . vsu_page_details( $ctx ) . vsu_page_back() );
+		}
+		if ( 'swap' === $do && 'confirmed' === $signup->status ) {
+			$err = vsu_swap_signup( $signup, absint( $_POST['shift'] ?? 0 ) );
+			if ( '' === $err ) {
+				$signup = vsu_get_signup( $signup->id );
+				$ctx    = vsu_signup_context( $signup );
+				$msg    = '<p class="vsu-msg vsu-msg-ok">' . esc_html__( 'Done! You\'re now signed up for this shift. We emailed you the new details.', 'volunteer-signup' ) . '</p>';
+			} else {
+				$msg = '<p class="vsu-msg vsu-msg-err">' . esc_html( $err ) . '</p>';
+			}
+		}
+	}
+
+	$s    = $signup->status;
+	$body = $msg . vsu_page_details( $ctx );
+
+	if ( 'cancelled' === $s ) {
+		vsu_render_page( __( 'Signup cancelled', 'volunteer-signup' ), '<p>' . esc_html__( 'This signup is cancelled.', 'volunteer-signup' ) . '</p>' . $body . vsu_page_back() );
+	}
+	if ( ! $open ) {
+		vsu_render_page( __( 'Your volunteer shift', 'volunteer-signup' ), $body . '<p>' . esc_html__( 'This shift has started or is over, so it can\'t be changed here.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+	}
+	if ( 'confirmed' !== $s ) {
+		$body = '<p class="vsu-msg vsu-msg-err">' . esc_html__( 'This signup isn\'t confirmed yet.', 'volunteer-signup' ) . '</p>' . $body
+			. '<p><a class="vsu-button" href="' . esc_url( vsu_link( 'confirm', $signup ) ) . '">' . esc_html__( 'Confirm my spot', 'volunteer-signup' ) . '</a></p>';
+	}
+
+	// Switch: other open shifts at the same event.
+	if ( 'confirmed' === $s ) {
+		$choices = '';
+		foreach ( vsu_event_shifts( $ctx['shift']->event_id ) as $other ) {
+			if ( $other->id === (int) $signup->shift_id || vsu_shift_closed_reason( $other ) ) {
+				continue;
+			}
+			/* translators: %d: spots left */
+			$left     = sprintf( _n( '%d spot left', '%d spots left', $other->left, 'volunteer-signup' ), $other->left );
+			$choices .= '<label class="vsu-choice"><input type="radio" name="shift" value="' . (int) $other->id . '" required> <strong>' . esc_html( $other->name ) . '</strong> ' . esc_html( vsu_fmt_span( $other->start_at, $other->end_at ) ) . ' <span class="vsu-small">(' . esc_html( $left ) . ')</span></label>';
+		}
+		$body .= '<h2>' . esc_html__( 'Switch to a different shift', 'volunteer-signup' ) . '</h2>';
+		if ( $choices ) {
+			$body .= '<form method="post" class="vsu-form"><input type="hidden" name="do" value="swap">' . $choices
+				. '<p><button type="submit" class="vsu-button">' . esc_html__( 'Switch shifts', 'volunteer-signup' ) . '</button></p></form>';
+		} else {
+			$body .= '<p>' . esc_html__( 'No other shifts at this event have room right now.', 'volunteer-signup' ) . '</p>';
+		}
+	}
+
+	$body .= '<h2>' . esc_html__( 'Can\'t make it?', 'volunteer-signup' ) . '</h2>'
+		. '<form method="post" class="vsu-form" onsubmit="return confirm(\'' . esc_js( __( 'Cancel this signup?', 'volunteer-signup' ) ) . '\');"><input type="hidden" name="do" value="cancel">'
+		. '<p><button type="submit" class="vsu-button vsu-button-danger">' . esc_html__( 'Cancel my signup', 'volunteer-signup' ) . '</button></p></form>'
+		. vsu_page_back();
+
+	vsu_render_page( __( 'Your volunteer shift', 'volunteer-signup' ), $body );
+}
+
+function vsu_page_unsubscribe() {
+	$vid = absint( $_GET['v'] ?? 0 );
+	$key = sanitize_text_field( wp_unslash( $_GET['k'] ?? '' ) );
+	$vol = $vid ? vsu_get_volunteer( $vid ) : null;
+	if ( ! $vol || ! hash_equals( vsu_unsubscribe_key( $vid ), $key ) ) {
+		vsu_render_page( __( 'Link not found', 'volunteer-signup' ), '<p>' . esc_html__( 'This link is not valid.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+	}
+	if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		$on = ! empty( $_POST['resubscribe'] );
+		vsu_set_subscribed( $vid, $on );
+		if ( isset( $_POST['List-Unsubscribe'] ) ) { // Mail app one-click (RFC 8058).
+			status_header( 200 );
+			exit;
+		}
+		vsu_render_page(
+			$on ? __( 'You\'re back on the list', 'volunteer-signup' ) : __( 'You\'re unsubscribed', 'volunteer-signup' ),
+			'<p>' . ( $on ? esc_html__( 'You\'ll get emails about new volunteer signups again.', 'volunteer-signup' ) : esc_html__( 'You won\'t get emails about new volunteer signups any more. You\'ll still get confirmations and reminders for shifts you sign up for.', 'volunteer-signup' ) ) . '</p>'
+			. ( $on ? '' : '<form method="post"><input type="hidden" name="resubscribe" value="1"><p><button class="vsu-button" type="submit">' . esc_html__( 'Oops, keep sending them', 'volunteer-signup' ) . '</button></p></form>' )
+			. vsu_page_back()
+		);
+	}
+	vsu_render_page(
+		__( 'Stop volunteer emails?', 'volunteer-signup' ),
+		/* translators: %s: email */
+		'<p>' . esc_html( sprintf( __( 'Stop sending emails about new volunteer signups to %s?', 'volunteer-signup' ), $vol->email ) ) . '</p>'
+		. '<form method="post"><p><button class="vsu-button" type="submit">' . esc_html__( 'Yes, unsubscribe me', 'volunteer-signup' ) . '</button></p></form>'
+		. vsu_page_back()
+	);
+}
+
+function vsu_page_details( $ctx ) {
+	return '<div class="vsu-card">' . vsu_mail_details( $ctx ) . '</div>';
+}
+
+function vsu_page_manage_link( $signup ) {
+	return '<p><a href="' . esc_url( vsu_link( 'manage', $signup ) ) . '">' . esc_html__( 'Need to cancel or switch shifts?', 'volunteer-signup' ) . '</a></p>';
+}
+
+function vsu_page_back() {
+	return '<p class="vsu-back"><a href="' . esc_url( vsu_signup_url() ) . '">' . esc_html__( '← Back to volunteer signups', 'volunteer-signup' ) . '</a></p>';
+}
+
+/** A small standalone page (theme-independent), then exit. */
+function vsu_render_page( $title, $body ) {
+	status_header( 200 );
+	header( 'Content-Type: text/html; charset=utf-8' );
+	$org = vsu_setting( 'org_name' );
+	echo '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
+		. '<title>' . esc_html( $title . ' – ' . $org ) . '</title>'
+		. '<link rel="stylesheet" href="' . esc_url( VSU_URL . 'assets/public.css?ver=' . VSU_VERSION ) . '">'
+		. '</head><body class="vsu-page"><main class="vsu vsu-page-main">'
+		. '<p class="vsu-org">' . esc_html( $org ) . '</p>'
+		. '<h1>' . esc_html( $title ) . '</h1>' . $body // phpcs:ignore -- built from escaped parts.
+		. '</main></body></html>';
+	exit;
+}

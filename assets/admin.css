@@ -1,0 +1,47 @@
+/* Volunteer Signup admin screens. */
+.vsu-shift-row { border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 12px; margin: 0 0 10px; background: #fff; }
+.vsu-shift-row.vsu-removing { opacity: .5; background: #fcf0f1; }
+.vsu-shift-fields { display: flex; flex-wrap: wrap; gap: 10px; }
+.vsu-shift-row label { display: flex; flex-direction: column; font-weight: 600; font-size: 12px; gap: 2px; }
+.vsu-shift-row .vsu-f-name { flex: 1 1 220px; }
+.vsu-shift-row .vsu-f-spots input { width: 70px; }
+.vsu-shift-row .vsu-f-desc { margin-top: 8px; }
+.vsu-shift-row textarea { width: 100%; }
+.vsu-shift-actions { margin-top: 6px; display: flex; gap: 12px; align-items: center; }
+.vsu-shift-actions .vsu-remove { flex-direction: row; font-weight: normal; margin-left: auto; color: #b32d2e; }
+.vsu-move { font-size: 16px; text-decoration: none; }
+.vsu-taken { color: #50575e; }
+.vsu-state { font-weight: 600; }
+.vsu-state-live { color: #00a32a; }
+.vsu-state-held, .vsu-state-draft { color: #b32d2e; }
+.vsu-state-scheduled { color: #996800; }
+.vsu-state-past { color: #787c82; }
+
+/* Roster */
+.vsu-roster-head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+.vsu-roster-head h2 { margin: 0; }
+.vsu-roster-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.vsu-shift-block { background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 12px 16px; margin: 0 0 16px; }
+.vsu-shift-block h3 { margin: 0 0 4px; }
+.vsu-shift-block .vsu-meta { color: #50575e; margin: 0 0 8px; }
+.vsu-roster { width: 100%; border-collapse: collapse; }
+.vsu-roster th, .vsu-roster td { text-align: left; padding: 8px 6px; border-top: 1px solid #f0f0f1; vertical-align: middle; }
+.vsu-roster .vsu-pending td { color: #787c82; }
+.vsu-roster .button.vsu-checkin { font-size: 15px; padding: 4px 16px; min-height: 36px; }
+.vsu-roster .vsu-in { color: #00a32a; font-weight: 600; }
+.vsu-roster .vsu-noshow { color: #b32d2e; font-weight: 600; }
+.vsu-roster form { display: inline; margin: 0; }
+.vsu-add-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.vsu-add-form input[type=text], .vsu-add-form input[type=email] { width: 180px; }
+.vsu-cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.vsu-cards .vsu-cardx { background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 16px; min-width: 140px; }
+.vsu-cards .vsu-num { font-size: 24px; font-weight: 700; display: block; }
+.vsu-hours-input { width: 64px; }
+@media (max-width: 782px) {
+	.vsu-roster .vsu-hide-sm { display: none; }
+	.vsu-roster td, .vsu-roster th { padding: 10px 4px; }
+}
+@media print {
+	#adminmenumain, #wpadminbar, .vsu-roster-tools, .vsu-add-form, .vsu-noprint, .notice { display: none !important; }
+	#wpcontent { margin: 0 !important; }
+}

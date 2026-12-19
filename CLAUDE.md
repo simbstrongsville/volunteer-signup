@@ -1,0 +1,197 @@
+# CLAUDE.md
+
+Guide for any Claude session working on this repo. Read it all before changing
+anything. User-facing docs are `readme.txt` (shown in WordPress) and
+`README.md`; this file is the "why" and the house rules.
+
+## What this is
+
+A WordPress plugin for volunteer signups on the school music boosters'
+website (the same site that runs the `concession-menu-board` plugin). It:
+
+- keeps **events** (a date, optional location/description) with **shifts**
+  (name, description, start/end time, number of spots),
+- shows open signups on any page via the shortcode `[volunteer_signups]`
+  (e.g. in place of the old links on the concessions volunteer page),
+- makes a public signup **final only after the email link is clicked**, so we
+  know reminders will reach them,
+- sends **reminders** with a cancel / switch-shift link,
+- **releases** signups on a schedule (every 14 days, events up to 28 days
+  out) because kids signed up two months ahead and then didn't show,
+- **emails past volunteers** on each release, plus manual blasts,
+- gives a **roster** per event with a timestamped **check-in**, and
+  **hours / no-show history** per volunteer with CSV export.
+
+## Working rules (from Bob, the owner)
+
+- Bob is the only developer. **Commit and push straight to `main`. No pull
+  requests, no feature branches.**
+- **Pushing a version bump to `main` publishes a release** that every site
+  offers under Dashboard > Updates (see "Releases"). Only bump when you mean
+  to ship. Docs-only or test-only changes don't need a bump.
+- When you ship, bump the version in **both** places in `volunteer-signup.php`
+  (`Version:` header and `VSU_VERSION`), the `Stable tag` in `readme.txt`,
+  and add a short `== Volunteer Signup (x.y.z) ==` section at the end of
+  `readme.txt` in plain language. Patch bump for fixes, minor for features.
+- Bob talks in plain terms. Reply in plain language with where to click in
+  WordPress; he isn't a PHP developer. He decides from screenshots: take them
+  (phone 390 wide and desktop) for anything visual.
+- The repo is **public**. Never commit real names, emails, phone numbers,
+  site URLs, tokens or anything from the live site's database.
+- Email goes through `wp_mail()` only. The site uses **WP Mail SMTP**; don't
+  add another mail path. Don't hard-code a From address.
+- No build step, no Composer, no npm. Plain PHP 7.4+ and vanilla ES5-style
+  JS. Keep it that way.
+
+## Releases and the WordPress updater
+
+Same setup as concession-menu-board:
+
+- `.github/workflows/release.yml` runs on every push to `main`: reads the
+  version from the header and `VSU_VERSION`, **fails if they differ**, skips
+  if release `v<version>` exists, otherwise lints PHP, runs
+  `bin/build-zip.sh` and publishes release `v<version>` with asset
+  `volunteer-signup.zip`.
+- `.github/workflows/check.yml` lints and builds the zip on every push.
+- `includes/updater.php`: header `Update URI: https://github.com/simbstrongsville/volunteer-signup`
+  makes WordPress 5.8+ ask the `update_plugins_github.com` filter; we answer
+  from `GET /repos/<repo>/releases/latest`, cached 6 h (1 h after an error)
+  in site transient `vsu_github_release`. The asset name must stay
+  `volunteer-signup.zip` with folder `volunteer-signup/` inside, or WordPress
+  installs it as a different plugin. The plugin row has "Check for updates".
+- The repo is public, so sites need no token (`VSU_GITHUB_TOKEN` in
+  wp-config.php exists for a private repo).
+- First install is by hand: download the zip from the latest release and
+  upload it under Plugins > Add New > Upload Plugin.
+- Updating keeps all data. Upgrade-only work runs off version checks in
+  `vsu_maybe_upgrade()` (install.php): tables when `vsu_db_version` !=
+  `VSU_DB_VERSION` (bump `VSU_DB_VERSION` whenever a table changes; dbDelta
+  adds columns), roles when `vsu_roles_version` != `VSU_VERSION`.
+- After a release, confirm it: `gh api repos/simbstrongsville/volunteer-signup/releases/latest`.
+
+## Layout
+
+```
+volunteer-signup.php   Header, constants, caps, requires, activation
+includes/
+  install.php          Tables (dbDelta), roles, upgrade checks, login redirect
+  settings.php         vsu_settings() + defaults, local-time helpers (vsu_now etc.)
+  events.php           vsu_event CPT, vsu_group taxonomy, visibility/state
+  data.php             Shifts, volunteers, signups: create/confirm/cancel/swap/check-in, link tokens
+  mail.php             wp_mail wrapper, HTML layout, every automatic email
+  release.php          Release schedule (window maths, cron run, release-on-save)
+  blast.php            Blast recipients, queue + one-minute tick, unsubscribe
+  public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
+  cron.php             15-minute cron: expire holds, reminders, auto release
+  updater.php          GitHub release updates
+  admin.php            Menu, notices, events list columns, "Copy with shifts"
+  admin-event.php      Event edit boxes (when/where, shifts editor, release)
+  admin-roster.php     Rosters & check-in, walk-ins, roster CSV, vsu_send_csv()
+  admin-volunteers.php Hours history, volunteer page, hours/signups CSV
+  admin-blast.php      Blast compose / test / send, history
+  admin-settings.php   Settings, release status, "Release now"
+assets/  public.css (signup list + link pages), admin.css, admin.js
+dev-tests/  test-flow.php, e2e.test.js, seed-demo.php, mail-catcher.php (not in the zip)
+bin/build-zip.sh
+```
+
+## Data model
+
+- `vsu_event` (CPT, not public, UI under Volunteers): title, content =
+  description (shown on the signup page and in emails). Meta `_vsu_date`
+  (Y-m-d), `_vsu_location`, `_vsu_release_mode` (auto|now|hold),
+  `_vsu_released_at` (local datetime; '' = not released). Capabilities all
+  map to `vsu_manage`.
+- `vsu_group` (taxonomy): which page an event shows on;
+  `[volunteer_signups group="concessions"]` (slug, comma list ok).
+- Table `{prefix}vsu_shifts`: event_id, name, description, start_at, end_at
+  (full local datetimes on the event date; end <= start means past
+  midnight), spots, sort. Changing the event date re-dates the shifts on save.
+- Table `{prefix}vsu_volunteers`: email (unique, lowercase), name, phone,
+  created_at, subscribed (blasts).
+- Table `{prefix}vsu_signups`: shift_id, event_id, volunteer_id, status,
+  source (web|admin), created_at, confirmed_at, cancelled_at, checked_in_at,
+  checked_in_by (user id), reminded (bitmask), hours (override, NULL = shift
+  length).
+- **All times are local site time** strings (`Settings > General` time
+  zone). Use `vsu_now()` (filterable, tests time-travel with it), `vsu_ts()`,
+  `vsu_local()`, never `time()` compared with stored strings.
+- Deleting an event keeps its shifts and signups so hours history stays
+  complete ("(deleted event)"). A shift with confirmed people can't be
+  deleted from the editor.
+- Options: `vsu_settings`, `vsu_last_release`, `vsu_release_log`,
+  `vsu_blast_queue`, `vsu_blast_log`, `vsu_db_version`, `vsu_roles_version`.
+
+## Signup lifecycle
+
+- Form (admin-post `vsu_signup`, works logged out) -> status `pending`,
+  holds a spot for `hold_minutes` (120) -> email with confirm link.
+  Honeypot + 2-second minimum + 15/hour/IP rate limit. Same email + same
+  shift again: resends the link (or says "already signed up"). Overlapping
+  confirmed shift: refused.
+- `?vsu=confirm&t=<token>`: confirms if there's still room (an `expired`
+  signup can still confirm if the shift isn't full), sends "You're signed
+  up". GET confirms on purpose (one click from email).
+- `?vsu=manage&t=<token>`: switch to another open shift at the same event,
+  or cancel. Both are POST buttons (mail scanners prefetch GET links, so GET
+  must never change anything except confirm). The coordinator address
+  (`notify_email`) is told about switches and cancels.
+- Tokens are `<signup id>-<hmac>` from `wp_salt('auth')`; nothing secret is
+  stored and every email carries the same working link. Rotating the salts
+  breaks old links.
+- Reminders (`reminder_days`, default "3,1"): bit i = reminder i sent.
+  Sending one also sets the bigger ones; confirming late pre-sets those
+  already due, so nobody gets "3 days to go" after signing up the day before.
+- Spots used = confirmed + pending still inside the hold. Race on the last
+  spot: insert, recount, delete if over.
+- Check-in only for confirmed signups. Hours count only when checked in.
+  No-show = confirmed, shift over, no check-in.
+
+## Release schedule (Bob's main ask, keep it)
+
+- Settings: `auto_release`, `next_release` ('Y-m-d H:i'), `release_every_days`
+  (14), `lookahead_days` (28), `blast_on_release`.
+- The cron run opens every `auto` event dated today..today+lookahead,
+  stamps `_vsu_released_at`, moves `next_release` forward by whole periods,
+  and (if on) queues one blast listing just the newly opened events.
+- An `auto` event saved later that already falls inside the last release's
+  window shows immediately (no blast). `now` shows on publish; `hold` never.
+  The event box can also take a released event off the page again.
+- "Release now" in Settings runs a release off-schedule without moving the
+  schedule.
+- The shortcode shows "More signups open <date>" when a release is scheduled.
+
+## Email and blasts
+
+- `vsu_mail()` adds HTML headers, Reply-To (setting), optional From name
+  (otherwise WP Mail SMTP's), and List-Unsubscribe + one-click POST for blasts.
+- Blast recipients: anyone with a `confirmed_at` ever and `subscribed = 1`.
+  Jobs live in `vsu_blast_queue` and send `blast_batch` (40) per tick; the
+  tick reschedules itself every minute while work remains. WP-Cron only runs
+  on visits; a real server cron calling wp-cron.php makes timing exact.
+- Unsubscribe link: `?vsu=unsubscribe&v=<id>&k=<hmac>` -> confirm button ->
+  "keep sending" undo. Confirmations and reminders still go to unsubscribed
+  people (they're about shifts they signed up for).
+
+## Access
+
+- `vsu_manage`: events, groups, hours, blasts, settings, cancel/hours edits
+  on rosters. `vsu_checkin`: rosters, check-in, add walk-ins.
+- Roles: Administrator (both), **Volunteer Coordinator** (both + read),
+  **Volunteer Check-in Helper** (`vsu_checkin` + read). Users without
+  `edit_posts` who can check in land on the rosters after login.
+
+## Testing before you push
+
+1. `find . -name '*.php' -print0 | xargs -0 -n1 php -l`
+2. `bin/build-zip.sh`; the zip must have `volunteer-signup/` at its root.
+3. Local WordPress per `dev-tests/README.md`, then `wp eval-file
+   dev-tests/test-flow.php`, `seed-demo.php`, and `e2e.test.js`.
+4. Screenshot visual changes for Bob (phone and desktop).
+
+## Ideas not built yet (ask Bob first)
+
+- .ics "add to calendar" in the confirmation email.
+- Limit signups per person per release, or flag repeat no-shows on the roster.
+- Text-message reminders.
+- Emailing volunteers when an admin changes a shift's time.

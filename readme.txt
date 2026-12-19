@@ -1,0 +1,40 @@
+=== Volunteer Signup ===
+Requires at least: 6.3
+Requires PHP: 7.4
+Stable tag: 0.1.0
+License: GPL-2.0-or-later
+
+Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
+
+== Description ==
+
+* **Events and shifts.** Each event has a date, an optional description and location, and any number of shifts, each with a name, start and end time, description and number of spots.
+* **Signing up.** Put `[volunteer_signups]` on a page. Anyone can sign up with their name and email (phone optional). Their spot is held for a while and only becomes final when they click the link in the confirmation email.
+* **Reminders.** Confirmed volunteers get reminder emails (3 days and 1 day before, by default) with a link to cancel or switch to another shift.
+* **Release schedule.** Events stay hidden until a release opens them. By default a release happens every 14 days and opens every event within the next 28 days, so nobody signs up two months ahead and forgets. Each event can also be set to "Show now" or "Hold back".
+* **Email blasts.** Each release can email everyone who has volunteered before, listing the new events. You can also write a blast by hand.
+* **Rosters and check-in.** A roster for each event with a big Check in button that records the time and who checked them in. Works on a phone at the stand. Add walk-ins right on the roster.
+* **Hours.** Hours, shifts worked and no-shows for every volunteer, filtered by school year, with CSV downloads.
+
+== Setting up ==
+
+1. Volunteers > Settings: enter the address of your signup page, the reply-to address, and the date and time of the first release. Save.
+2. Volunteers > Signup groups (optional): add groups such as "Concessions" if different pages should list different events.
+3. Volunteers > Add event: title, date, location, shifts. Pick a signup group. Publish.
+4. On your signup page, add a Shortcode block with `[volunteer_signups]`, or `[volunteer_signups group="concessions"]` for one group.
+
+Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you use a caching plugin, exclude the signup page.
+
+== Roles ==
+
+* Administrators can do everything.
+* **Volunteer Coordinator**: events, rosters, hours, blasts and settings, nothing else in WordPress.
+* **Volunteer Check-in Helper**: only the rosters (check in and add walk-ins). Good for the person running the stand.
+
+== Changelog ==
+
+= 0.1.0 =
+* First version.
+
+== Volunteer Signup (0.1.0) ==
+The first version: events with shifts, email-confirmed signups, reminders with cancel and switch links, signups that open every two weeks, email blasts, rosters with check-in, and volunteer hours.

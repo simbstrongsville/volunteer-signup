@@ -1,0 +1,112 @@
+<?php
+/**
+ * Settings (option vsu_settings) and small helpers used everywhere.
+ *
+ * All dates and times are stored as local site time ('Y-m-d H:i:s' in the
+ * time zone set under Settings > General), since every event happens at the
+ * school and nobody thinks in UTC.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+function vsu_settings_defaults() {
+	return array(
+		'org_name'           => get_bloginfo( 'name' ),
+		'signup_page_url'    => '',        // Page with the [volunteer_signups] shortcode; used in emails.
+		'from_name'          => '',        // '' = whatever WP Mail SMTP / WordPress uses.
+		'reply_to'           => '',
+		'notify_email'       => '',        // Coordinator copy of cancellations; '' = off.
+		'hold_minutes'       => 120,       // Unconfirmed signups hold a spot this long.
+		'close_hours'        => 0,         // Stop taking signups this many hours before a shift.
+		'reminder_days'      => '3,1',     // Reminder emails this many days before the shift.
+		'ask_phone'          => 1,
+		'auto_release'       => 1,
+		'release_every_days' => 14,
+		'lookahead_days'     => 28,
+		'next_release'       => '',        // 'Y-m-d H:i' local; '' = not scheduled yet.
+		'blast_on_release'   => 1,
+		'blast_subject'      => '',        // '' = "New volunteer signups are open".
+		'blast_intro'        => "New volunteer shifts just opened. Grab a spot before they fill up!",
+		'blast_batch'        => 40,        // Emails sent per minute by the blast queue.
+	);
+}
+
+function vsu_settings() {
+	$s = get_option( 'vsu_settings', array() );
+	return wp_parse_args( is_array( $s ) ? $s : array(), vsu_settings_defaults() );
+}
+
+function vsu_setting( $key ) {
+	$s = vsu_settings();
+	return $s[ $key ] ?? null;
+}
+
+function vsu_update_settings( array $changes ) {
+	update_option( 'vsu_settings', array_merge( vsu_settings(), $changes ) );
+}
+
+/** Current local time as 'Y-m-d H:i:s'. Filterable so tests can travel in time. */
+function vsu_now() {
+	return apply_filters( 'vsu_now', current_time( 'mysql' ) );
+}
+
+function vsu_ts( $local ) {
+	if ( ! $local ) {
+		return 0;
+	}
+	try {
+		$d = new DateTimeImmutable( $local, wp_timezone() );
+		return $d->getTimestamp();
+	} catch ( Exception $e ) {
+		return 0;
+	}
+}
+
+/** Local 'Y-m-d H:i:s' for a unix time. */
+function vsu_local( $ts ) {
+	return wp_date( 'Y-m-d H:i:s', $ts );
+}
+
+function vsu_add_days( $local, $days ) {
+	return vsu_local( vsu_ts( $local ) + (int) round( $days * DAY_IN_SECONDS ) );
+}
+
+/** "Saturday, October 3" style date. */
+function vsu_fmt_date( $local ) {
+	return wp_date( 'l, F j, Y', vsu_ts( $local ) );
+}
+
+/** "6:30 PM". */
+function vsu_fmt_time( $local ) {
+	return wp_date( 'g:i A', vsu_ts( $local ) );
+}
+
+/** "6:30 PM – 9:00 PM". */
+function vsu_fmt_span( $start, $end ) {
+	return vsu_fmt_time( $start ) . ' – ' . vsu_fmt_time( $end );
+}
+
+function vsu_fmt_hours( $h ) {
+	$h = round( (float) $h, 2 );
+	return rtrim( rtrim( number_format( $h, 2, '.', '' ), '0' ), '.' );
+}
+
+/** Reminder days as a sorted (largest first) list of positive numbers, max 4. */
+function vsu_reminder_days() {
+	$out = array();
+	foreach ( explode( ',', (string) vsu_setting( 'reminder_days' ) ) as $d ) {
+		$d = (float) trim( $d );
+		if ( $d > 0 ) {
+			$out[] = $d;
+		}
+	}
+	$out = array_values( array_unique( $out ) );
+	rsort( $out );
+	return array_slice( $out, 0, 4 );
+}
+
+/** Where people sign up; falls back to the home page. */
+function vsu_signup_url() {
+	$u = (string) vsu_setting( 'signup_page_url' );
+	return $u ? $u : home_url( '/' );
+}

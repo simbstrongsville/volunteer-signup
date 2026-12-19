@@ -1,0 +1,67 @@
+name: Release
+
+# Publishes a GitHub release (with volunteer-signup.zip) whenever the
+# plugin version on main changes. WordPress sites then see the update.
+# To release: bump Version and VSU_VERSION in volunteer-signup.php and
+# push to main. A tag like v0.6.1 is created for you. Pushing a tag yourself,
+# or "Run workflow" on the Actions tab, also works.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read and check the plugin version
+        id: ver
+        run: |
+          HEADER=$(grep -m1 -E '^ \* Version:' volunteer-signup.php | awk '{print $3}')
+          CONST=$(grep -m1 -oE "VSU_VERSION', '[^']+'" volunteer-signup.php | grep -oE "[0-9][^']*")
+          echo "header=$HEADER constant=$CONST ref=$GITHUB_REF"
+          if [ "$HEADER" != "$CONST" ]; then
+            echo "::error::Version header ($HEADER) and VSU_VERSION ($CONST) differ in volunteer-signup.php"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$HEADER" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match plugin version $HEADER"
+            exit 1
+          fi
+          echo "version=$HEADER" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" >/dev/null 2>&1; then
+            echo "v${{ steps.ver.outputs.version }} is already released, nothing to do."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: PHP syntax check
+        if: steps.exists.outputs.skip != '1'
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Build zip
+        if: steps.exists.outputs.skip != '1'
+        run: bin/build-zip.sh
+
+      - name: Publish release
+        if: steps.exists.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.ver.outputs.version }}" dist/volunteer-signup.zip \
+            --target "$GITHUB_SHA" --title "v${{ steps.ver.outputs.version }}" --generate-notes
