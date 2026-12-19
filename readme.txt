@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -33,8 +33,17 @@ Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you
 
 == Changelog ==
 
+= 0.2.0 =
+* Blocked email domains: a list in Settings of email domains that can't be used to sign up.
+* "Add it to your calendar" links (Google Calendar, and a file for Apple Calendar, Outlook and others).
+
 = 0.1.0 =
 * First version.
 
 == Volunteer Signup (0.1.0) ==
 The first version: events with shifts, email-confirmed signups, reminders with cancel and switch links, signups that open every two weeks, email blasts, rosters with check-in, and volunteer hours.
+
+== Volunteer Signup (0.2.0) ==
+The "You're signed up" email and page now have "Add it to your calendar" buttons: one for Google Calendar and one that works with Apple Calendar, Outlook and most phones. The calendar entry has the shift time, the place, the notes, and a reminder 2 hours before.
+
+Also new: Volunteers > Settings has a "Blocked email domains" box. Anyone whose email ends in one of those domains is asked to use a different address. Staff can still add anyone on a roster.

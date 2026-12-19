@@ -132,6 +132,7 @@ function vsu_send_confirmed( $signup ) {
 	$body = vsu_hello( $ctx )
 		. '<p><strong>' . esc_html__( 'You\'re signed up. Thank you!', 'volunteer-signup' ) . '</strong></p>'
 		. vsu_mail_details( $ctx )
+		. vsu_calendar_links_html( $ctx, true )
 		. '<p>' . esc_html__( 'We\'ll send you a reminder before your shift. If your plans change, please cancel or switch shifts so someone else can take your spot:', 'volunteer-signup' ) . '</p>'
 		. vsu_mail_button( vsu_link( 'manage', $signup ), __( 'Cancel or switch shifts', 'volunteer-signup' ) );
 	/* translators: 1: event, 2: date */

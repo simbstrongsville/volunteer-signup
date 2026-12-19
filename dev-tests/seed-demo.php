@@ -23,6 +23,7 @@ vsu_update_settings( array(
 	'org_name'        => 'Music Boosters',
 	'next_release'    => substr( vsu_add_days( vsu_now(), 14 ), 0, 10 ) . ' 19:00',
 	'notify_email'    => 'coordinator@example.com',
+	'blocked_domains' => 'students.example.org',
 ) );
 
 function seed_event( $title, $days, $loc, $shifts, $mode = 'auto', $desc = '' ) {

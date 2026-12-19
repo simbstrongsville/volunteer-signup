@@ -79,6 +79,7 @@ includes/
   events.php           vsu_event CPT, vsu_group taxonomy, visibility/state
   data.php             Shifts, volunteers, signups: create/confirm/cancel/swap/check-in, link tokens
   mail.php             wp_mail wrapper, HTML layout, every automatic email
+  calendar.php         Add to calendar: ?vsu=ics .ics download + Google Calendar link
   release.php          Release schedule (window maths, cron run, release-on-save)
   blast.php            Blast recipients, queue + one-minute tick, unsubscribe
   public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
@@ -126,12 +127,19 @@ bin/build-zip.sh
 
 - Form (admin-post `vsu_signup`, works logged out) -> status `pending`,
   holds a spot for `hold_minutes` (120) -> email with confirm link.
-  Honeypot + 2-second minimum + 15/hour/IP rate limit. Same email + same
+  Honeypot + 2-second minimum + 15/hour/IP rate limit. Emails from
+  "Blocked email domains" (setting `blocked_domains`, one per line, also
+  blocks subdomains; `vsu_email_blocked()`) are refused on the public form
+  only; roster walk-in adds by staff are allowed (0.2.0). Same email + same
   shift again: resends the link (or says "already signed up"). Overlapping
   confirmed shift: refused.
 - `?vsu=confirm&t=<token>`: confirms if there's still room (an `expired`
   signup can still confirm if the shift isn't full), sends "You're signed
   up". GET confirms on purpose (one click from email).
+- `?vsu=ics&t=<token>` (confirmed signups only) downloads a .ics (UTC times,
+  2-hour alarm, manage link in the notes); with a Google Calendar link it
+  appears in the "You're signed up" email, the confirm page and the manage
+  page (0.2.0, Bob's request).
 - `?vsu=manage&t=<token>`: switch to another open shift at the same event,
   or cancel. Both are POST buttons (mail scanners prefetch GET links, so GET
   must never change anything except confirm). The coordinator address
@@ -191,7 +199,6 @@ bin/build-zip.sh
 
 ## Ideas not built yet (ask Bob first)
 
-- .ics "add to calendar" in the confirmation email.
 - Limit signups per person per release, or flag repeat no-shows on the roster.
 - Text-message reminders.
 - Emailing volunteers when an admin changes a shift's time.

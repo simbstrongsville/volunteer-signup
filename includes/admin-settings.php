@@ -30,6 +30,7 @@ function vsu_settings_page() {
 	echo '<h2>' . esc_html__( 'Signup page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
 		. $text( 'signup_page_url', __( 'Signup page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one signup group). Emails link here.', 'volunteer-signup' ), 'url' )
 		. $check( 'ask_phone', __( 'Phone number', 'volunteer-signup' ), __( 'Ask for a phone number (optional for the volunteer)', 'volunteer-signup' ) )
+		. '<tr><th><label for="vsu-blocked_domains">' . esc_html__( 'Blocked email domains', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-blocked_domains" name="vsu[blocked_domains]" rows="4" class="regular-text" placeholder="students.example.org">' . esc_textarea( $s['blocked_domains'] ) . '</textarea><p class="description">' . esc_html__( 'One per line. People can\'t sign up with an email address from these domains (the part after the @). Blocking a domain also blocks its subdomains, so "school.org" also blocks "students.school.org". Staff can still add anyone on a roster.', 'volunteer-signup' ) . '</p></td></tr>'
 		. $text( 'hold_minutes', __( 'Hold unconfirmed spots for', 'volunteer-signup' ), __( 'minutes. A signup counts as soon as the form is sent, and is released if the email link isn\'t clicked in this time.', 'volunteer-signup' ), 'number', 'min="5" max="2880"' )
 		. $text( 'close_hours', __( 'Close signups', 'volunteer-signup' ), __( 'hours before a shift starts (0 = take signups until it starts).', 'volunteer-signup' ), 'number', 'min="0" max="168" step="0.5"' )
 		. '</table>';
@@ -131,6 +132,9 @@ add_action( 'admin_post_vsu_settings', function () {
 		$out[ $k ] = is_email( $in[ $k ] ?? '' ) ? sanitize_email( $in[ $k ] ) : '';
 	}
 	$out['blast_intro']        = sanitize_textarea_field( $in['blast_intro'] ?? '' );
+	$out['blocked_domains']    = implode( "\n", array_filter( array_map( function ( $d ) {
+		return trim( preg_replace( '/^[*.@]+/', '', strtolower( trim( $d ) ) ), '.' );
+	}, preg_split( '/[\s,;]+/', (string) ( $in['blocked_domains'] ?? '' ) ) ) ) );
 	$out['hold_minutes']       = max( 5, min( 2880, absint( $in['hold_minutes'] ?? $d['hold_minutes'] ) ) );
 	$out['close_hours']        = max( 0, min( 168, (float) ( $in['close_hours'] ?? 0 ) ) );
 	$out['release_every_days'] = max( 1, min( 90, absint( $in['release_every_days'] ?? $d['release_every_days'] ) ) );

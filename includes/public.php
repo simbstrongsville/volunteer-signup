@@ -65,6 +65,7 @@ function vsu_flash_message() {
 		'full'    => array( 'err', __( 'Sorry, that shift just filled up. Please pick another one.', 'volunteer-signup' ) ),
 		'closed'  => array( 'err', __( 'Sorry, signups for that shift are closed.', 'volunteer-signup' ) ),
 		'overlap' => array( 'err', __( 'You\'re already signed up for another shift at that time.', 'volunteer-signup' ) ),
+		'domain'  => array( 'err', __( 'Sorry, email addresses from that domain can\'t be used to sign up. Please use a different email address (for example a parent\'s or a personal one).', 'volunteer-signup' ) ),
 		'invalid' => array( 'err', __( 'Please enter your name and a valid email address.', 'volunteer-signup' ) ),
 		'slow'    => array( 'err', __( 'Too many signups from your connection. Please wait a while and try again.', 'volunteer-signup' ) ),
 		'error'   => array( 'err', __( 'Something went wrong. Please try again.', 'volunteer-signup' ) ),
@@ -171,6 +172,9 @@ function vsu_handle_signup() {
 	if ( '' === $name || ! is_email( $email ) ) {
 		$done( 'invalid' );
 	}
+	if ( vsu_email_blocked( $email ) ) {
+		$done( 'domain' );
+	}
 
 	// Rate limit: 15 signups an hour from one address.
 	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
@@ -223,7 +227,7 @@ function vsu_link_pages() {
 		return;
 	}
 	$action = sanitize_key( wp_unslash( $_GET['vsu'] ) );
-	if ( ! in_array( $action, array( 'confirm', 'manage', 'unsubscribe' ), true ) ) {
+	if ( ! in_array( $action, array( 'confirm', 'manage', 'unsubscribe', 'ics' ), true ) ) {
 		return;
 	}
 	nocache_headers();
@@ -241,6 +245,13 @@ function vsu_link_pages() {
 		vsu_render_page( __( 'Link not found', 'volunteer-signup' ), '<p>' . esc_html__( 'This link is not valid any more. If you copied it, make sure you got all of it.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
 	}
 
+	if ( 'ics' === $action ) {
+		if ( 'confirmed' !== $signup->status ) {
+			vsu_render_page( __( 'Not confirmed', 'volunteer-signup' ), '<p>' . esc_html__( 'This signup isn\'t confirmed (or was cancelled), so there\'s nothing to add to your calendar.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+		}
+		vsu_serve_ics( $ctx );
+	}
+
 	if ( 'confirm' === $action ) {
 		$result = vsu_confirm_signup( $signup );
 		$signup = vsu_get_signup( $signup->id );
@@ -251,7 +262,7 @@ function vsu_link_pages() {
 				vsu_render_page(
 					__( 'You\'re signed up!', 'volunteer-signup' ),
 					'<p class="vsu-msg vsu-msg-ok">' . esc_html__( 'Thank you! Your spot is confirmed. We\'ll email you a reminder before your shift.', 'volunteer-signup' ) . '</p>'
-					. vsu_page_details( $ctx ) . vsu_page_manage_link( $signup ) . vsu_page_back()
+					. vsu_page_details( $ctx ) . vsu_calendar_links_html( $ctx ) . vsu_page_manage_link( $signup ) . vsu_page_back()
 				);
 				// No break: vsu_render_page exits.
 			case 'cancelled':
@@ -305,6 +316,7 @@ function vsu_page_manage( $signup, $ctx ) {
 
 	// Switch: other open shifts at the same event.
 	if ( 'confirmed' === $s ) {
+		$body   .= vsu_calendar_links_html( $ctx );
 		$choices = '';
 		foreach ( vsu_event_shifts( $ctx['shift']->event_id ) as $other ) {
 			if ( $other->id === (int) $signup->shift_id || vsu_shift_closed_reason( $other ) ) {

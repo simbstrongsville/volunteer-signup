@@ -20,6 +20,7 @@ function vsu_settings_defaults() {
 		'close_hours'        => 0,         // Stop taking signups this many hours before a shift.
 		'reminder_days'      => '3,1',     // Reminder emails this many days before the shift.
 		'ask_phone'          => 1,
+		'blocked_domains'    => '',        // One per line; signups from these email domains are refused.
 		'auto_release'       => 1,
 		'release_every_days' => 14,
 		'lookahead_days'     => 28,
@@ -109,4 +110,34 @@ function vsu_reminder_days() {
 function vsu_signup_url() {
 	$u = (string) vsu_setting( 'signup_page_url' );
 	return $u ? $u : home_url( '/' );
+}
+
+/** Blocked email domains from Settings, lowercase, without "@" or "*.". */
+function vsu_blocked_domains() {
+	$out = array();
+	foreach ( preg_split( '/[\s,;]+/', strtolower( (string) vsu_setting( 'blocked_domains' ) ) ) as $d ) {
+		$d = trim( preg_replace( '/^[*.@]+/', '', trim( $d ) ), '.' );
+		if ( '' !== $d ) {
+			$out[] = $d;
+		}
+	}
+	return array_values( array_unique( $out ) );
+}
+
+/**
+ * The blocked entry an email matches, or ''. "school.org" also blocks
+ * "students.school.org", but not "myschool.org".
+ */
+function vsu_email_blocked( $email ) {
+	$at = strrpos( (string) $email, '@' );
+	if ( false === $at ) {
+		return '';
+	}
+	$domain = strtolower( substr( $email, $at + 1 ) );
+	foreach ( vsu_blocked_domains() as $d ) {
+		if ( $domain === $d || substr( $domain, -strlen( '.' . $d ) ) === '.' . $d ) {
+			return $d;
+		}
+	}
+	return '';
 }

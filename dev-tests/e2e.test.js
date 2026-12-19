@@ -45,9 +45,13 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await p.goto(confirm);
   ok((await p.textContent('h1')).includes("You're signed up"), 'confirm link confirms');
   await p.screenshot({ path: SHOTS + '/confirmed-phone.png', fullPage: true });
+  ok(await p.locator('.vsu-cal a[href*="calendar.google.com"]').count() === 1, 'confirm page has the Google Calendar link');
+  const icsHref = await p.locator('.vsu-cal a[href*="vsu=ics"]').getAttribute('href');
+  const icsResp = await p.request.get(icsHref);
+  ok(/text\/calendar/.test(icsResp.headers()['content-type']) && (await icsResp.text()).includes('SUMMARY:Volunteer: Football'), 'calendar file downloads');
 
   m = mails().filter(x => x.to === 'morgan@example.com');
-  ok(m.length === 2, 'confirmed email sent');
+  ok(m.length === 2 && m[1].message.includes('calendar.google.com'), 'confirmed email sent with calendar links');
   const manage = linkIn(m[1].message, 'manage');
   await p.goto(manage);
   await p.screenshot({ path: SHOTS + '/manage-phone.png', fullPage: true });
@@ -62,7 +66,17 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   const coord = mails().filter(x => x.to === 'coordinator@example.com');
   ok(coord.length === 2, 'coordinator told about the switch and the cancel');
 
-  // Unsubscribe link from a blast-style URL.
+  // Blocked domain (seed-demo blocks students.example.org).
+  await p.goto(PAGE);
+  const sh2 = p.locator('.vsu-shift').nth(1);
+  await sh2.locator('summary').click();
+  await sh2.locator('input[name=name]').fill('Kid');
+  await sh2.locator('input[name=email]').fill('kid@students.example.org');
+  await p.waitForTimeout(2100);
+  await sh2.locator('button[type=submit]').click();
+  await p.waitForSelector('.vsu-msg-err');
+  ok((await p.textContent('.vsu-msg')).includes("can't be used"), 'blocked email domain refused');
+  await p.screenshot({ path: SHOTS + '/blocked-domain-phone.png' });
   // Admin roster on a phone.
   const admin = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const a = await admin.newPage();

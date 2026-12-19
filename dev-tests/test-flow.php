@@ -194,4 +194,26 @@ $q = get_option( 'vsu_blast_queue' );
 t_ok( in_array( $b, vsu_visible_events(), true ), 'second release opens the 40-day event' );
 t_ok( 1 === count( $q ) && 'release' === $q[0]['kind'] && false !== strpos( $q[0]['html'], 'Football vs Avon' ), 'release blast queued listing the new event' );
 
+// Blocked domains.
+vsu_update_settings( array( 'blocked_domains' => "school.org\n@students.example.net" ) );
+t_ok( 'school.org' === vsu_email_blocked( 'kid@school.org' ), 'blocked domain refused' );
+t_ok( 'school.org' === vsu_email_blocked( 'kid@Students.School.org' ), 'subdomain of a blocked domain refused' );
+t_ok( '' === vsu_email_blocked( 'mom@myschool.org' ), 'look-alike domain allowed' );
+t_ok( 'students.example.net' === vsu_email_blocked( 'a@students.example.net' ) && '' === vsu_email_blocked( 'a@example.net' ), '"@" in the list is ignored, parent domain allowed' );
+
+// Calendar.
+$ctx = vsu_signup_context( vsu_get_signup( $sc->id ) );
+$ics = vsu_ics( $ctx );
+t_ok( 0 === strpos( $ics, "BEGIN:VCALENDAR\r\n" ) && false !== strpos( $ics, 'DTSTART:' . gmdate( 'Ymd\THis\Z', vsu_ts( $s1->start_at ) ) ), '.ics has the shift start in UTC' );
+$long = true;
+foreach ( explode( "\r\n", $ics ) as $line ) {
+	$long = $long && strlen( $line ) <= 75;
+}
+t_ok( $long, '.ics lines folded to 75 octets' );
+$g = vsu_google_calendar_url( $ctx );
+t_ok( 0 === strpos( $g, 'https://calendar.google.com/calendar/render?action=TEMPLATE' ) && false !== strpos( $g, 'dates=' . gmdate( 'Ymd\THis\Z', vsu_ts( $s1->start_at ) ) . '%2F' ), 'Google Calendar link has the dates' );
+vsu_send_confirmed( vsu_get_signup( $sc->id ) );
+$m = end( t_mails_to( 'cat@example.com' ) );
+t_ok( false !== strpos( $m['message'], 'calendar.google.com' ) && false !== strpos( $m['message'], 'vsu=ics' ), '"You\'re signed up" email has both calendar links' );
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";
