@@ -81,15 +81,17 @@ function vsu_render_event( $event_id, $show_description = true ) {
 	$event  = get_post( $event_id );
 	$shifts = vsu_event_shifts( $event_id );
 	$loc    = vsu_event_location( $event_id );
+	$date   = vsu_event_date( $event_id );
 
 	$out  = '<section class="vsu-event" id="vsu-event-' . (int) $event_id . '">';
-	$out .= '<h3 class="vsu-event-title">' . esc_html( get_the_title( $event ) ) . '</h3>';
-	$out .= '<p class="vsu-event-when">' . esc_html( vsu_fmt_date( vsu_event_date( $event_id ) ) ) . ( $loc ? ' · ' . esc_html( $loc ) : '' ) . '</p>';
+	$out .= '<header class="vsu-event-head"><h3 class="vsu-event-title">' . esc_html( get_the_title( $event ) ) . '</h3>'
+		. '<span class="vsu-event-when"><time datetime="' . esc_attr( $date ) . '">' . esc_html( wp_date( 'D, M j', vsu_ts( $date ) ) ) . '</time>'
+		. ( $loc ? ' · ' . esc_html( $loc ) : '' ) . '</span></header>';
 	if ( $show_description && trim( wp_strip_all_tags( $event->post_content ) ) ) {
 		$out .= '<div class="vsu-event-desc">' . wp_kses_post( wpautop( $event->post_content ) ) . '</div>';
 	}
 	if ( ! $shifts ) {
-		$out .= '<p>' . esc_html__( 'Shifts coming soon.', 'volunteer-signup' ) . '</p>';
+		$out .= '<p class="vsu-small">' . esc_html__( 'Shifts coming soon.', 'volunteer-signup' ) . '</p>';
 	}
 	$out .= '<ul class="vsu-shifts">';
 	foreach ( $shifts as $shift ) {
@@ -98,50 +100,66 @@ function vsu_render_event( $event_id, $show_description = true ) {
 	return $out . '</ul></section>';
 }
 
+/** "5:00 – 7:00 PM", or "11:00 AM – 1:00 PM" across noon. */
+function vsu_fmt_span_short( $start, $end ) {
+	$s = vsu_ts( $start );
+	$e = vsu_ts( $end );
+	if ( wp_date( 'A', $s ) === wp_date( 'A', $e ) ) {
+		return wp_date( 'g:i', $s ) . ' – ' . wp_date( 'g:i A', $e );
+	}
+	return vsu_fmt_span( $start, $end );
+}
+
+/**
+ * One shift = one compact row: name and time, spots left, Sign up. The
+ * whole row is the <summary> of a <details>, so tapping it opens the form
+ * underneath (no JavaScript). Closed or full shifts are a plain row.
+ */
 function vsu_render_shift( $shift ) {
 	$reason = vsu_shift_closed_reason( $shift );
 	$full   = $shift->left <= 0;
-	$cls    = 'vsu-shift' . ( $reason ? ' vsu-shift-closed' : '' );
-	$out    = '<li class="' . $cls . '" id="vsu-shift-' . (int) $shift->id . '">';
-	$out   .= '<div class="vsu-shift-head"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span>'
-		. ' <span class="vsu-shift-time">' . esc_html( vsu_fmt_span( $shift->start_at, $shift->end_at ) ) . '</span>';
 	if ( $full ) {
 		$spots = __( 'Full', 'volunteer-signup' );
 	} else {
 		/* translators: 1: spots left, 2: total spots */
-		$spots = sprintf( _n( '%1$d of %2$d spot left', '%1$d of %2$d spots left', $shift->left, 'volunteer-signup' ), $shift->left, $shift->spots );
+		$spots = sprintf( __( '%1$d of %2$d left', 'volunteer-signup' ), $shift->left, $shift->spots );
 	}
-	$out .= ' <span class="vsu-shift-spots' . ( $full ? ' vsu-full' : '' ) . '">' . esc_html( $spots ) . '</span></div>';
-	if ( trim( (string) $shift->description ) ) {
-		$out .= '<div class="vsu-shift-desc">' . nl2br( esc_html( $shift->description ) ) . '</div>';
+	$desc = trim( (string) $shift->description );
+	$row  = '<span class="vsu-shift-main"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span> '
+		. '<span class="vsu-shift-time">' . esc_html( vsu_fmt_span_short( $shift->start_at, $shift->end_at ) ) . '</span>'
+		. ( $desc ? '<span class="vsu-shift-desc">' . esc_html( preg_replace( '/\s+/', ' ', $desc ) ) . '</span>' : '' ) . '</span>'
+		. '<span class="vsu-shift-spots' . ( $full ? ' vsu-full' : '' ) . '">' . esc_html( $spots ) . '</span>';
+
+	$id = 'vsu-shift-' . (int) $shift->id;
+	if ( $reason ) {
+		$note = $full ? '' : '<span class="vsu-shift-note">' . esc_html( $reason ) . '</span>';
+		return '<li class="vsu-shift vsu-shift-closed" id="' . $id . '"><div class="vsu-shift-row">' . $row . $note . '</div></li>';
 	}
-	if ( ! $reason ) {
-		$out .= vsu_render_form( $shift );
-	} elseif ( ! $full ) {
-		$out .= '<div class="vsu-shift-note">' . esc_html( $reason ) . '</div>';
-	}
-	return $out . '</li>';
+	return '<li class="vsu-shift" id="' . $id . '"><details class="vsu-signup"><summary class="vsu-shift-row">' . $row
+		. '<span class="vsu-button vsu-button-sm">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</span></summary>'
+		. vsu_render_form( $shift ) . '</details></li>';
 }
 
 function vsu_render_form( $shift ) {
 	$id     = (int) $shift->id;
 	$return = get_permalink() ? get_permalink() : home_url( add_query_arg( array() ) );
 	$ts     = time();
-	$out    = '<details class="vsu-signup"><summary class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</summary>';
-	$out   .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-form">';
+	$out    = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-form vsu-form-inline">';
 	$out   .= '<input type="hidden" name="action" value="vsu_signup">';
 	$out   .= '<input type="hidden" name="shift" value="' . $id . '">';
 	$out   .= '<input type="hidden" name="return" value="' . esc_url( $return ) . '">';
 	$out   .= '<input type="hidden" name="ts" value="' . $ts . '-' . esc_attr( substr( wp_hash( 'vsu-ts|' . $ts ), 0, 12 ) ) . '">';
 	$out   .= '<p class="vsu-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>';
-	$out   .= '<p><label for="vsu-name-' . $id . '">' . esc_html__( 'Your name', 'volunteer-signup' ) . '</label><input type="text" id="vsu-name-' . $id . '" name="name" required maxlength="100" autocomplete="name"></p>';
-	$out   .= '<p><label for="vsu-email-' . $id . '">' . esc_html__( 'Email', 'volunteer-signup' ) . '</label><input type="email" id="vsu-email-' . $id . '" name="email" required maxlength="190" autocomplete="email"></p>';
+	$out   .= '<div class="vsu-fields">';
+	$out   .= '<label for="vsu-name-' . $id . '"><span>' . esc_html__( 'Your name', 'volunteer-signup' ) . '</span><input type="text" id="vsu-name-' . $id . '" name="name" required maxlength="100" autocomplete="name"></label>';
+	$out   .= '<label for="vsu-email-' . $id . '"><span>' . esc_html__( 'Email', 'volunteer-signup' ) . '</span><input type="email" id="vsu-email-' . $id . '" name="email" required maxlength="190" autocomplete="email"></label>';
 	if ( vsu_setting( 'ask_phone' ) ) {
-		$out .= '<p><label for="vsu-phone-' . $id . '">' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</label><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></p>';
+		$out .= '<label for="vsu-phone-' . $id . '"><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></label>';
 	}
-	$out .= '<p><button type="submit" class="vsu-button">' . esc_html__( 'Sign up for this shift', 'volunteer-signup' ) . '</button></p>';
+	$out .= '<button type="submit" class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button>';
+	$out .= '</div>';
 	$out .= '<p class="vsu-small">' . esc_html__( 'We\'ll email you a link to confirm. Your spot is final once you click it.', 'volunteer-signup' ) . '</p>';
-	return $out . '</form></details>';
+	return $out . '</form>';
 }
 
 /* ---------- Form handler ---------- */

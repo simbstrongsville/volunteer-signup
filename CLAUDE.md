@@ -155,6 +155,17 @@ bin/build-zip.sh
 - Check-in only for confirmed signups. Hours count only when checked in.
   No-show = confirmed, shift over, no check-in.
 
+## Signup page layout (0.2.1, Bob asked for less height)
+
+- Event header is one line: title, then short date ("Tue, Dec 29") and
+  location beside it. Bob's events often share a title, so the date must stay
+  visible in the header.
+- Each shift is one row: name + short time ("5:00 – 7:00 PM"), description
+  in small text below the name, "3 of 4 left", and a Sign up pill. The whole
+  row is the `<summary>` of a `<details>`; the form (name, email, phone,
+  button in one wrapping row) opens underneath. No JavaScript.
+- Keep it compact when adding things; don't go back to stacked blocks.
+
 ## Release schedule (Bob's main ask, keep it)
 
 - Settings: `auto_release`, `next_release` ('Y-m-d H:i'), `release_every_days`
