@@ -273,11 +273,11 @@ add_action( 'admin_post_vsu_signups_csv', function () {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
 	list( $from, $to ) = vsu_volunteer_range();
-	$rows              = array( array( 'Date', 'Event', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Status', 'Signed up', 'Confirmed', 'Checked in', 'No-show', 'Hours' ) );
+	$rows              = array( array( 'Date', 'Event', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Spots', 'Comment', 'Status', 'Signed up', 'Confirmed', 'Checked in', 'No-show', 'Hours' ) );
 	foreach ( array_reverse( vsu_history_rows( $from, $to ) ) as $r ) {
 		$rows[] = array(
 			substr( $r->start_at, 0, 10 ), $r->event_title, $r->shift_name, substr( $r->start_at, 11, 5 ), substr( $r->end_at, 11, 5 ),
-			$r->name, $r->email, $r->phone, $r->status, (string) $r->created_at, (string) $r->confirmed_at, (string) $r->checked_in_at,
+			$r->name, $r->email, $r->phone, vsu_signup_spots( $r ), $r->comment, $r->status, (string) $r->created_at, (string) $r->confirmed_at, (string) $r->checked_in_at,
 			$r->noshow ? 'yes' : '', $r->worked ? vsu_fmt_hours( $r->worked ) : '',
 		);
 	}

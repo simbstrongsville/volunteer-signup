@@ -30,6 +30,9 @@ function vsu_settings_page() {
 	echo '<h2>' . esc_html__( 'Signup page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
 		. $text( 'signup_page_url', __( 'Signup page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one signup group). Emails link here.', 'volunteer-signup' ), 'url' )
 		. $check( 'ask_phone', __( 'Phone number', 'volunteer-signup' ), __( 'Ask for a phone number (optional for the volunteer)', 'volunteer-signup' ) )
+		. $check( 'multi_shift', __( 'Several shifts at once', 'volunteer-signup' ), __( 'Let people tick several shifts and sign up for all of them with one form and one confirmation email. Untick to go back to one form per shift.', 'volunteer-signup' ) )
+		. $check( 'ask_comment', __( 'Comment box', 'volunteer-signup' ), __( 'Show an optional comment box on the signup form', 'volunteer-signup' ) )
+		. $text( 'max_spots', __( 'Spots per signup', 'volunteer-signup' ), __( 'The most spots one person (one email) can take in a shift, e.g. a parent signing up with their kids. 1 = one spot each.', 'volunteer-signup' ), 'number', 'min="1" max="20"' )
 		. '<tr><th><label for="vsu-blocked_domains">' . esc_html__( 'Blocked email domains', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-blocked_domains" name="vsu[blocked_domains]" rows="4" class="regular-text" placeholder="students.example.org">' . esc_textarea( $s['blocked_domains'] ) . '</textarea><p class="description">' . esc_html__( 'One per line. People can\'t sign up with an email address from these domains (the part after the @). Blocking a domain also blocks its subdomains, so "school.org" also blocks "students.school.org". Staff can still add anyone on a roster.', 'volunteer-signup' ) . '</p></td></tr>'
 		. $text( 'hold_minutes', __( 'Hold unconfirmed spots for', 'volunteer-signup' ), __( 'minutes. A signup counts as soon as the form is sent, and is released if the email link isn\'t clicked in this time.', 'volunteer-signup' ), 'number', 'min="5" max="2880"' )
 		. $text( 'close_hours', __( 'Close signups', 'volunteer-signup' ), __( 'hours before a shift starts (0 = take signups until it starts).', 'volunteer-signup' ), 'number', 'min="0" max="168" step="0.5"' )
@@ -141,7 +144,8 @@ add_action( 'admin_post_vsu_settings', function () {
 	$out['lookahead_days']     = max( 1, min( 365, absint( $in['lookahead_days'] ?? $d['lookahead_days'] ) ) );
 	$out['blast_batch']        = max( 1, min( 500, absint( $in['blast_batch'] ?? $d['blast_batch'] ) ) );
 	$out['reminder_days']      = implode( ',', array_map( 'vsu_fmt_hours', array_filter( array_map( 'floatval', explode( ',', (string) ( $in['reminder_days'] ?? '' ) ) ) ) ) );
-	foreach ( array( 'ask_phone', 'auto_release', 'blast_on_release' ) as $k ) {
+	$out['max_spots']          = max( 1, min( 20, absint( $in['max_spots'] ?? 1 ) ) );
+	foreach ( array( 'ask_phone', 'ask_comment', 'multi_shift', 'auto_release', 'blast_on_release' ) as $k ) {
 		$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 	}
 	$next                = sanitize_text_field( $in['next_release'] ?? '' );

@@ -14,6 +14,8 @@ require('fs').mkdirSync(SHOTS, { recursive: true });
 let failed = false;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed = true; };
 const mails = () => JSON.parse(execFileSync(WP[0], WP.slice(1).concat(['option', 'get', 'vsu_dev_mails', '--format=json', '--path=' + WP_PATH])).toString() || '[]');
+const wpEval = code => execFileSync(WP[0], WP.slice(1).concat(['eval', code, '--path=' + WP_PATH])).toString();
+const multi = on => wpEval('vsu_update_settings( array( "multi_shift" => ' + (on ? 1 : 0) + ' ) );');
 const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vsu=' + what + '[^"]*)"')); return m ? m[1].replace(/&#038;|&amp;/g, '&') : null; };
 
 (async () => {
@@ -21,6 +23,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const p = await phone.newPage();
 
+  multi(false); // One form per shift first; "several shifts" further down.
   await p.goto(PAGE);
   ok(await p.locator('.vsu-event').count() === 2, 'signup page shows the 2 released events');
   ok((await p.textContent('.vsu')).includes('More signups open'), 'shows when more signups open');
@@ -31,12 +34,14 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await shift.locator('input[name=name]').fill('Morgan Rivera');
   await shift.locator('input[name=email]').fill('morgan@example.com');
   await shift.locator('input[name=phone]').fill('440-555-0199');
+  await shift.locator('select[name=spots]').selectOption('2');
+  await shift.locator('input[name=comment]').fill('Bringing my daughter Sam');
   await shift.screenshot({ path: SHOTS + '/signup-form-phone.png' });
   await p.waitForTimeout(2100);
   await shift.locator('button[type=submit]').click();
   await p.waitForSelector('.vsu-msg-ok');
   ok((await p.textContent('.vsu-msg')).includes('sent you an email'), 'after the form: check your email');
-  ok((await p.textContent('#' + (await shift.getAttribute('id')))).includes('2 of 3'), 'pending signup holds a spot (2 of 3 left)');
+  ok((await p.textContent('#' + (await shift.getAttribute('id')))).includes('1 of 3'), 'pending 2-spot signup holds 2 spots (1 of 3 left)');
   await p.screenshot({ path: SHOTS + '/signup-sent-phone.png' });
 
   let m = mails().filter(x => x.to === 'morgan@example.com');
@@ -52,6 +57,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
 
   m = mails().filter(x => x.to === 'morgan@example.com');
   ok(m.length === 2 && m[1].message.includes('calendar.google.com'), 'confirmed email sent with calendar links');
+  ok(m[1].message.includes('Bringing my daughter Sam'), 'confirmed email shows the comment');
   const manage = linkIn(m[1].message, 'manage');
   await p.goto(manage);
   await p.screenshot({ path: SHOTS + '/manage-phone.png', fullPage: true });
@@ -77,6 +83,39 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await p.waitForSelector('.vsu-msg-err');
   ok((await p.textContent('.vsu-msg')).includes("can't be used"), 'blocked email domain refused');
   await p.screenshot({ path: SHOTS + '/blocked-domain-phone.png' });
+
+  // Several shifts at once (Settings switch, on by default).
+  multi(true);
+  await p.goto(PAGE);
+  ok(await p.locator('#vsu-multi input.vsu-tick').count() >= 3, 'several-shifts list has a tick box per open shift');
+  ok(await p.locator('#vsu-bar').isHidden() && await p.locator('#vsu-multi-form').isHidden(), 'bar and form hidden until something is ticked');
+  await p.screenshot({ path: SHOTS + '/multi-page-phone.png', fullPage: true });
+  const picks = p.locator('.vsu-shift-pickable');
+  await picks.nth(0).locator('input.vsu-tick').check();
+  await picks.nth(2).locator('input.vsu-tick').check();
+  await picks.nth(2).locator('select').selectOption('2');
+  await p.waitForTimeout(300);
+  ok(await p.locator('#vsu-bar').isVisible() && (await p.textContent('#vsu-bar-text')) === '2 shifts · 3 spots', 'bottom bar shows "2 shifts · 3 spots"');
+  await p.screenshot({ path: SHOTS + '/multi-ticked-phone.png' });
+  await p.click('#vsu-bar-go');
+  await p.waitForTimeout(900);
+  ok(await p.locator('#vsu-multi-form').isVisible(), 'Continue scrolls to the form');
+  await p.fill('#vsu-m-name', 'Jordan Lee');
+  await p.fill('#vsu-m-email', 'jordan@example.com');
+  await p.fill('#vsu-m-comment', 'Can bring a cooler');
+  ok((await p.textContent('#vsu-multi-submit')) === 'Sign up for 2 shifts', 'button says "Sign up for 2 shifts"');
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: SHOTS + '/multi-form-phone.png' });
+  await p.click('#vsu-multi-submit');
+  await p.waitForSelector('.vsu-msg-ok');
+  m = mails().filter(x => x.to === 'jordan@example.com');
+  ok(m.length === 1 && (m[0].message.match(/border:1px solid #e5e7eb/g) || []).length === 2, 'one "please confirm" email listing both shifts');
+  await p.goto(linkIn(m[0].message, 'confirm'));
+  ok((await p.textContent('h1')).includes("You're signed up") && await p.locator('.vsu-card').count() === 2, 'one link confirms both shifts');
+  await p.screenshot({ path: SHOTS + '/multi-confirmed-phone.png', fullPage: true });
+  m = mails().filter(x => x.to === 'jordan@example.com');
+  ok(m.length === 2 && m[1].subject.includes('2 volunteer shifts'), 'one combined "signed up" email');
+  require('fs').writeFileSync(SHOTS + '/multi-email.html', m[1].message);
   // Admin roster on a phone.
   const admin = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const a = await admin.newPage();
@@ -103,13 +142,24 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await d.screenshot({ path: SHOTS + '/events-list.png' });
   await d.locator('a.row-title').first().click();
   await d.waitForSelector('#vsu-shift-rows');
+  const rows = await d.locator('#vsu-shift-rows .vsu-shift-row').count();
   await d.click('#vsu-add-shift');
-  ok(await d.locator('#vsu-shift-rows .vsu-shift-row').count() === 4, 'Add a shift adds a row');
+  ok(await d.locator('#vsu-shift-rows .vsu-shift-row').count() === rows + 1, 'Add a shift adds a row');
   await d.screenshot({ path: SHOTS + '/event-edit.png', fullPage: true });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-volunteers');
   await d.screenshot({ path: SHOTS + '/hours.png' });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-settings');
   await d.screenshot({ path: SHOTS + '/settings.png', fullPage: true });
+  await d.goto(BASE + '/wp-admin/edit-tags.php?taxonomy=vsu_group&post_type=vsu_event');
+  await d.locator('a.row-title').first().click();
+  await d.fill('#vsu_from_name', 'Concessions Volunteers');
+  await d.fill('#vsu_from_email', 'concessions@example.org');
+  await d.screenshot({ path: SHOTS + '/group-sender.png', fullPage: true });
+  await d.click('input[type=submit].button-primary');
+  await d.waitForSelector('#message');
+  await d.goto(BASE + '/wp-admin/edit-tags.php?taxonomy=vsu_group&post_type=vsu_event');
+  ok((await d.textContent('#the-list')).includes('concessions@example.org'), 'group sender saved and shown in the list');
+  await d.screenshot({ path: SHOTS + '/groups-list.png' });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-blast');
   await d.screenshot({ path: SHOTS + '/blast.png' });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-volunteers');

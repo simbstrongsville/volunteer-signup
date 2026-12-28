@@ -61,3 +61,5 @@ body.vsu-ci { background: #f3f4f6; color: #111827; font: 17px/1.35 -apple-system
 	.ci-person:nth-child(2) { border-top: 0; }
 	.ci-person:nth-child(odd) { border-right: 1px solid #f0f0f0; }
 }
+.ci-x { color: #1d4ed8; font-weight: 800; }
+.ci-comment { font-size: 14px; color: #374151; font-style: italic; }

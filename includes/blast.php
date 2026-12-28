@@ -79,6 +79,7 @@ function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = n
 		'kind'       => $kind,
 		'subject'    => $subject,
 		'html'       => $body,
+		'events'     => is_array( $event_ids ) ? array_map( 'intval', $event_ids ) : array(), // Sender: one group's if they all share it.
 		'recipients' => null === $recipients ? vsu_blast_recipients() : array_map( 'intval', (array) $recipients ),
 		'pos'        => 0,
 		'sent'       => 0,
@@ -163,7 +164,7 @@ function vsu_blast_send_to( $job, $v ) {
 		esc_html__( 'You get these because you volunteered with us before. %s', 'volunteer-signup' ),
 		'<a href="' . esc_url( $unsub ) . '" style="color:#666">' . esc_html__( 'Stop these emails', 'volunteer-signup' ) . '</a>'
 	) . '</p>';
-	return vsu_mail( $v->email, $job['subject'], $html, array( 'unsubscribe_url' => $unsub ) );
+	return vsu_mail( $v->email, $job['subject'], $html, array( 'unsubscribe_url' => $unsub, 'events' => $job['events'] ?? array() ) );
 }
 
 function vsu_log_blast( $job ) {

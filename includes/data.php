@@ -2,6 +2,10 @@
 /**
  * Shifts, volunteers and signups (custom tables, see install.php).
  *
+ * A signup can hold several spots (spots column, e.g. a parent and two kids
+ * on one email) and an optional comment. Spot counts, rosters and hours all
+ * use spots: hours credited = shift length x spots unless overridden.
+ *
  * Signup statuses:
  *   pending    form sent, waiting for the email link. Holds a spot for
  *              hold_minutes, then turns "expired" (cron).
@@ -55,7 +59,7 @@ function vsu_shift_taken( $shift_id, $exclude_signup = 0 ) {
 	$cutoff = vsu_local( vsu_ts( vsu_now() ) - (int) vsu_setting( 'hold_minutes' ) * MINUTE_IN_SECONDS );
 	return (int) $wpdb->get_var(
 		$wpdb->prepare(
-			'SELECT COUNT(*) FROM ' . vsu_table( 'signups' ) . " WHERE shift_id = %d AND id <> %d AND ( status = 'confirmed' OR ( status = 'pending' AND created_at >= %s ) )",
+			'SELECT COALESCE(SUM(spots),0) FROM ' . vsu_table( 'signups' ) . " WHERE shift_id = %d AND id <> %d AND ( status = 'confirmed' OR ( status = 'pending' AND created_at >= %s ) )",
 			$shift_id,
 			$exclude_signup,
 			$cutoff
@@ -66,7 +70,7 @@ function vsu_shift_taken( $shift_id, $exclude_signup = 0 ) {
 /**
  * Can the public sign up for this shift now? Returns '' if yes, else a reason.
  */
-function vsu_shift_closed_reason( $shift, $exclude_signup = 0 ) {
+function vsu_shift_closed_reason( $shift, $exclude_signup = 0, $need = 1 ) {
 	if ( ! $shift || ! vsu_event_is_visible( $shift->event_id ) ) {
 		return __( 'Signups for this event are not open.', 'volunteer-signup' );
 	}
@@ -74,8 +78,13 @@ function vsu_shift_closed_reason( $shift, $exclude_signup = 0 ) {
 	if ( vsu_ts( vsu_now() ) >= $close ) {
 		return __( 'Signups for this shift have closed.', 'volunteer-signup' );
 	}
-	if ( vsu_shift_taken( $shift->id, $exclude_signup ) >= $shift->spots ) {
+	$taken = vsu_shift_taken( $shift->id, $exclude_signup );
+	if ( $taken >= $shift->spots ) {
 		return __( 'Sorry, this shift is full.', 'volunteer-signup' );
+	}
+	if ( $taken + max( 1, (int) $need ) > $shift->spots ) {
+		/* translators: %d: spots left */
+		return sprintf( _n( 'Sorry, this shift only has %d spot left.', 'Sorry, this shift only has %d spots left.', $shift->spots - $taken, 'volunteer-signup' ), $shift->spots - $taken );
 	}
 	return '';
 }
@@ -180,7 +189,7 @@ function vsu_find_overlap( $volunteer_id, $shift, $exclude_signup = 0 ) {
  *
  * @param string $status pending (public form) or confirmed (added by an admin).
  */
-function vsu_create_signup( $shift, $volunteer, $status = 'pending', $source = 'web' ) {
+function vsu_create_signup( $shift, $volunteer, $status = 'pending', $source = 'web', $spots = 1, $comment = '' ) {
 	global $wpdb;
 	$now   = vsu_now();
 	$row   = array(
@@ -190,6 +199,8 @@ function vsu_create_signup( $shift, $volunteer, $status = 'pending', $source = '
 		'status'       => $status,
 		'source'       => $source,
 		'created_at'   => $now,
+		'spots'        => max( 1, (int) $spots ),
+		'comment'      => (string) $comment,
 	);
 	if ( 'confirmed' === $status ) {
 		$row['confirmed_at'] = $now;
@@ -239,7 +250,7 @@ function vsu_confirm_signup( $signup ) {
 	if ( ! $shift || vsu_ts( $shift->start_at ) <= vsu_ts( vsu_now() ) ) {
 		return 'closed';
 	}
-	if ( vsu_shift_taken( $shift->id, $signup->id ) >= $shift->spots ) {
+	if ( vsu_shift_taken( $shift->id, $signup->id ) + vsu_signup_spots( $signup ) > $shift->spots ) {
 		return 'full';
 	}
 	$now = vsu_now();
@@ -273,7 +284,7 @@ function vsu_swap_signup( $signup, $new_shift_id ) {
 	if ( ! $new || (int) $new->id === (int) $signup->shift_id ) {
 		return __( 'Please pick a different shift.', 'volunteer-signup' );
 	}
-	$reason = vsu_shift_closed_reason( $new );
+	$reason = vsu_shift_closed_reason( $new, 0, vsu_signup_spots( $signup ) );
 	if ( $reason ) {
 		return $reason;
 	}
@@ -343,7 +354,12 @@ function vsu_signup_hours( $signup, $shift = null ) {
 		return (float) $signup->hours;
 	}
 	$shift = $shift ? $shift : vsu_get_shift( $signup->shift_id );
-	return $shift ? vsu_shift_length( $shift ) : 0;
+	return $shift ? vsu_shift_length( $shift ) * vsu_signup_spots( $signup ) : 0;
+}
+
+/** Spots a signup holds (1 for rows from before 0.4.0). */
+function vsu_signup_spots( $signup ) {
+	return max( 1, (int) ( $signup->spots ?? 1 ) );
 }
 
 /** Signups of a shift, with volunteer fields, for rosters. */

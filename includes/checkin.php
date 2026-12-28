@@ -60,15 +60,17 @@ function vsu_checkin_data( $event_id ) {
 				'id'        => (int) $s->id,
 				'name'      => $s->name,
 				'phone'     => $s->phone,
+				'spots'     => vsu_signup_spots( $s ),
+				'comment'   => (string) $s->comment,
 				'confirmed' => 'confirmed' === $s->status,
 				'checked'   => $checked,
 				'at'        => $checked ? wp_date( 'g:i A', vsu_ts( $s->checked_in_at ) ) : '',
 			);
 			if ( 'confirmed' === $s->status || $checked ) {
-				$total++;
+				$total += vsu_signup_spots( $s );
 			}
 			if ( $checked ) {
-				$in++;
+				$in += vsu_signup_spots( $s );
 			}
 		}
 		usort( $people, function ( $a, $b ) {

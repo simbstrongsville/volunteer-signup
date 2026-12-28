@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -33,6 +33,11 @@ Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you
 
 == Changelog ==
 
+= 0.4.0 =
+* Several spots in one signup (e.g. a parent with their kids), and an optional comment box.
+* Several shifts at once: tick shifts, fill in one form, confirm with one email. Can be turned off in Settings.
+* Each signup group can have its own sender name and email.
+
 = 0.3.0 =
 * Phone and tablet check-in page: tap names to check people in, add walk-ins, stays in sync across devices.
 
@@ -63,3 +68,12 @@ New phone and tablet check-in page. Open it from Volunteers > Phone check-in (or
 - "Find a name" box, and "+ Walk-in" for people who weren't signed up.
 - Several phones or tablets can be used at once; each one refreshes every 15 seconds.
 - The ⋯ menu on the menu board's phone page links here too (menu board 0.11.1).
+
+== Volunteer Signup (0.4.0) ==
+Several spots in one signup: people can pick how many spots they want in a shift (for example a parent bringing two kids). The most per signup is set in Volunteers > Settings > "Spots per signup" (4 to start; 1 turns it off). Rosters, the phone check-in page and the hours history show "×2", and hours count for each spot.
+
+Comment box: an optional comment on the signup form ("e.g. names of others coming with you"). It shows on the roster, the check-in page and in the emails. Turn it off in Settings > "Comment box".
+
+Several shifts at once (a trial): people tick the shifts they want, a bar at the bottom of the screen shows "2 shifts · 3 spots" with a Continue button, and one form at the bottom signs them up for all of them. They get one email with one confirm link, then one "You're signed up" email listing every shift with its own calendar and cancel/switch links. To go back to one form per shift, untick Volunteers > Settings > "Several shifts at once".
+
+Sender per signup group: Volunteers > Signup groups, click a group, fill in "Sender name" and "Sender email". Every email about that group's events comes from that name and address, and replies go there. Emails covering several groups (like release emails) use Settings. If WP Mail SMTP has "Force From Email" ticked, it will replace the address, so untick it there, and use an address your mail account is allowed to send from.

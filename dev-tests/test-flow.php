@@ -194,6 +194,24 @@ $q = get_option( 'vsu_blast_queue' );
 t_ok( in_array( $b, vsu_visible_events(), true ), 'second release opens the 40-day event' );
 t_ok( 1 === count( $q ) && 'release' === $q[0]['kind'] && false !== strpos( $q[0]['html'], 'Football vs Avon' ), 'release blast queued listing the new event' );
 
+// Several spots on one signup, with a comment.
+$fam_shift = vsu_event_shifts( $late )[1]; // 3 spots.
+$fam = vsu_upsert_volunteer( 'fam@example.com', 'Fam Ily' );
+$GLOBALS['vsu_test_now'] = vsu_local( vsu_ts( $fam_shift->start_at ) - 5 * DAY_IN_SECONDS );
+t_ok( '' === vsu_shift_closed_reason( $fam_shift, 0, 3 ) && '' !== vsu_shift_closed_reason( $fam_shift, 0, 4 ), 'asking for more spots than are left is refused' );
+$sf = vsu_create_signup( $fam_shift, $fam, 'pending', 'web', 2, 'Me and my son Alex' );
+t_ok( 2 === vsu_get_shift( $fam_shift->id )->taken && 1 === vsu_get_shift( $fam_shift->id )->left, 'a 2-spot signup takes 2 spots' );
+t_ok( 'Me and my son Alex' === vsu_get_signup( $sf->id )->comment, 'comment saved' );
+$other = vsu_create_signup( vsu_get_shift( $fam_shift->id ), vsu_upsert_volunteer( 'o@example.com', 'Other' ), 'pending', 'web', 2 );
+t_ok( is_wp_error( $other ), 'second 2-spot signup on the last spot is refused' );
+t_ok( 'confirmed' === vsu_confirm_signup( $sf ), '2-spot signup confirms' );
+vsu_send_confirmed( vsu_get_signup( $sf->id ) );
+$m = end( t_mails_to( 'fam@example.com' ) );
+t_ok( false !== strpos( $m['message'], 'Me and my son Alex' ) && false !== strpos( $m['message'], '>2<' ), 'confirmation shows spots and comment' );
+$GLOBALS['vsu_test_now'] = vsu_local( vsu_ts( $fam_shift->start_at ) + 600 );
+vsu_check_in( $sf->id, 1 );
+t_ok( abs( vsu_signup_hours( vsu_get_signup( $sf->id ) ) - 2 * vsu_shift_length( $fam_shift ) ) < 0.01, 'hours = shift length x 2 spots' );
+
 // Blocked domains.
 vsu_update_settings( array( 'blocked_domains' => "school.org\n@students.example.net" ) );
 t_ok( 'school.org' === vsu_email_blocked( 'kid@school.org' ), 'blocked domain refused' );
@@ -215,5 +233,69 @@ t_ok( 0 === strpos( $g, 'https://calendar.google.com/calendar/render?action=TEMP
 vsu_send_confirmed( vsu_get_signup( $sc->id ) );
 $m = end( t_mails_to( 'cat@example.com' ) );
 t_ok( false !== strpos( $m['message'], 'calendar.google.com' ) && false !== strpos( $m['message'], 'vsu=ics' ), '"You\'re signed up" email has both calendar links' );
+
+
+// Several shifts at once (multi.php): one email, one link confirms them all.
+$m_ev  = t_event( 'Multi night', 9, 'now' );
+$m_sh  = vsu_event_shifts( $m_ev );
+$m_vol = vsu_upsert_volunteer( 'multi@example.com', 'Mia Multi', '' );
+$batch = 'testbatch01';
+$m_su  = array();
+foreach ( $m_sh as $i => $sh ) {
+	$x = vsu_create_signup( $sh, $m_vol, 'pending', 'web', 1 + $i, 'Bringing a friend' );
+	$wpdb->update( vsu_table( 'signups' ), array( 'batch' => $batch ), array( 'id' => $x->id ) );
+	$m_su[] = vsu_get_signup( $x->id );
+}
+t_ok( 2 === count( vsu_batch_signups( $m_su[1] ) ), 'batch finds both signups' );
+$before = count( t_mails_to( 'multi@example.com' ) );
+vsu_send_confirm_request_batch( $m_su );
+$mm = t_mails_to( 'multi@example.com' );
+t_ok( count( $mm ) === $before + 1 && false !== strpos( end( $mm )['message'], 'First half' ) && false !== strpos( end( $mm )['message'], 'Second half' ), 'one "please confirm" email lists both shifts' );
+list( $ok, $fail ) = vsu_confirm_batch( $m_su[1] );
+t_ok( 2 === count( $ok ) && ! $fail && 'confirmed' === vsu_get_signup( $m_su[0]->id )->status, 'one link confirms the whole batch' );
+$mm = t_mails_to( 'multi@example.com' );
+t_ok( count( $mm ) === $before + 2 && false !== strpos( end( $mm )['subject'], '2 volunteer shifts' ), 'one combined "signed up" email (not one per shift)' );
+t_ok( 2 === substr_count( end( $mm )['message'], 'vsu=manage' ) && 2 === substr_count( end( $mm )['message'], 'vsu=ics' ), 'combined email has a cancel/switch and calendar link per shift' );
+list( $ok ) = vsu_confirm_batch( $m_su[0] );
+t_ok( count( t_mails_to( 'multi@example.com' ) ) === $before + 2 && 2 === count( $ok ), 'clicking the link again sends nothing new' );
+
+// Sender per signup group.
+function t_term( $name ) {
+	$t = term_exists( $name, 'vsu_group' );
+	$t = $t ? $t : wp_insert_term( $name, 'vsu_group' );
+	delete_term_meta( (int) $t['term_id'], 'vsu_from_name' );
+	delete_term_meta( (int) $t['term_id'], 'vsu_from_email' );
+	return $t;
+}
+$g1 = t_term( 'Test sender group' );
+$g2 = t_term( 'Test plain group' );
+update_term_meta( $g1['term_id'], 'vsu_from_name', 'Concessions Team' );
+update_term_meta( $g1['term_id'], 'vsu_from_email', 'concessions@example.org' );
+wp_set_object_terms( $m_ev, array( (int) $g1['term_id'] ), 'vsu_group' );
+$other = t_event( 'Uniform fitting', 10, 'now' );
+wp_set_object_terms( $other, array( (int) $g2['term_id'] ), 'vsu_group' );
+vsu_update_settings( array( 'from_name' => 'Boosters', 'reply_to' => 'office@example.org' ) );
+t_ok( array( 'name' => 'Concessions Team', 'email' => 'concessions@example.org' ) === vsu_mail_sender( $m_ev ), 'group sender used for its events' );
+t_ok( array( 'name' => 'Boosters', 'email' => '' ) === vsu_mail_sender( $other ), 'group without a sender falls back to Settings' );
+t_ok( array( 'name' => 'Boosters', 'email' => '' ) === vsu_mail_sender( array( $m_ev, $other ) ), 'mixed groups fall back to Settings' );
+$seen = array();
+$cap  = function ( $v ) use ( &$seen ) { $seen[] = $v; return $v; };
+add_filter( 'wp_mail_from', $cap, 100 );
+add_filter( 'wp_mail_from_name', $cap, 100 );
+remove_all_filters( 'pre_wp_mail' );
+add_filter( 'pre_wp_mail', function ( $n, $atts ) { // Run the From filters the way wp_mail() does, then stop.
+	global $vsu_mails;
+	$vsu_mails[] = $atts;
+	apply_filters( 'wp_mail_from', 'wordpress@example.org' );
+	apply_filters( 'wp_mail_from_name', 'WordPress' );
+	return true;
+}, 10, 2 );
+vsu_send_reminder( vsu_get_signup( $m_su[0]->id ) );
+$last = end( $vsu_mails );
+t_ok( in_array( 'concessions@example.org', $seen, true ) && in_array( 'Concessions Team', $seen, true ), 'reminder goes out from the group sender' );
+t_ok( false !== strpos( implode( "\n", (array) $last['headers'] ), 'Reply-To: concessions@example.org' ), 'replies go to the group sender' );
+$seen = array();
+vsu_mail( 'x@example.com', 'Test', 'Hi', array( 'events' => $other ) );
+t_ok( in_array( 'wordpress@example.org', $seen, true ) && in_array( 'Boosters', $seen, true ), 'other group: normal address, Settings name' );
 
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

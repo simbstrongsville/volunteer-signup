@@ -83,16 +83,18 @@ includes/
   release.php          Release schedule (window maths, cron run, release-on-save)
   blast.php            Blast recipients, queue + one-minute tick, unsubscribe
   public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
+  multi.php            Several shifts at once: form, handler, batch emails and confirm
   checkin.php          Phone/tablet check-in page ?vsu=checkin, its admin-ajax calls, menu board ⋯ link
   cron.php             15-minute cron: expire holds, reminders, auto release
   updater.php          GitHub release updates
   admin.php            Menu, notices, events list columns, "Copy with shifts"
+  admin-groups.php     Signup groups: sender name / email per group
   admin-event.php      Event edit boxes (when/where, shifts editor, release)
   admin-roster.php     Rosters & check-in, walk-ins, roster CSV, vsu_send_csv()
   admin-volunteers.php Hours history, volunteer page, hours/signups CSV
   admin-blast.php      Blast compose / test / send, history
   admin-settings.php   Settings, release status, "Release now"
-assets/  public.css (signup list + link pages), admin.css, admin.js
+assets/  public.css (signup list + link pages), public.js (several shifts), admin.css, admin.js, checkin.css/js
 dev-tests/  test-flow.php, e2e.test.js, seed-demo.php, mail-catcher.php (not in the zip)
 bin/build-zip.sh
 ```
@@ -114,7 +116,7 @@ bin/build-zip.sh
 - Table `{prefix}vsu_signups`: shift_id, event_id, volunteer_id, status,
   source (web|admin), created_at, confirmed_at, cancelled_at, checked_in_at,
   checked_in_by (user id), reminded (bitmask), hours (override, NULL = shift
-  length).
+  length x spots), spots, comment, batch (several-shifts signup, '' = single).
 - **All times are local site time** strings (`Settings > General` time
   zone). Use `vsu_now()` (filterable, tests time-travel with it), `vsu_ts()`,
   `vsu_local()`, never `time()` compared with stored strings.
@@ -166,6 +168,40 @@ bin/build-zip.sh
   row is the `<summary>` of a `<details>`; the form (name, email, phone,
   button in one wrapping row) opens underneath. No JavaScript.
 - Keep it compact when adding things; don't go back to stacked blocks.
+
+## Spots, comments, several shifts (0.4.0, Bob's requests)
+
+- Signups have `spots` (default 1, at most setting `max_spots`, 4) and
+  `comment` (setting `ask_comment`). Spots used, hours (length x spots),
+  roster/check-in totals, CSVs and emails all count spots.
+- Several shifts at once (`includes/multi.php`, `assets/public.js`,
+  setting `multi_shift`, on). Bob said "we might remove it": keep it behind
+  the switch and self-contained. Off = the 0.2.1 one-form-per-shift layout,
+  spots and comment still work. The shortcode becomes one form: a checkbox
+  per open shift (spots picker shows once ticked), one fields block below
+  (hidden until something is ticked when JS runs), and a fixed bottom bar
+  "N shifts · M spots [Continue]" that hides while the form is on screen.
+  No popup. Works without JS.
+- Handler `vsu_signup_multi`: checks every pick first (room, already
+  signed up, overlap with confirmed shifts, overlap between picks) and
+  refuses the lot, naming the shifts (`vsu_bad` in the redirect). Creates
+  pending signups sharing a `batch` id (DB v3), sends ONE "please confirm"
+  email; its link (first signup's token) confirms the batch
+  (`vsu_confirm_batch()`), suppressing the per-signup confirmed email via
+  `$GLOBALS['vsu_batch_confirming']` and sending one combined email with
+  per-shift calendar and manage links. After that, everything is per signup.
+
+## Sender per signup group (0.4.0)
+
+- Term meta `vsu_from_name` / `vsu_from_email` on `vsu_group`, edited on
+  the Signup groups screen (`admin-groups.php`, plus an "Emails come from"
+  column). `vsu_mail( ..., array( 'events' => ids ) )` asks
+  `vsu_mail_sender()`: if every event resolves to the same group sender
+  (first group with one set), use it via `wp_mail_from` /
+  `wp_mail_from_name` filters and make it the Reply-To; otherwise the
+  Settings From name and WP Mail SMTP's address. Manual blasts (all open
+  events) therefore use Settings. Still only `wp_mail()`; no hard-coded
+  address. WP Mail SMTP's "Force From Email" overrides it.
 
 ## Phone / tablet check-in (0.3.0, Bob's request)
 

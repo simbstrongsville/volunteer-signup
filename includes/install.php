@@ -65,12 +65,16 @@ function vsu_install_tables() {
   checked_in_at datetime NULL,
   checked_in_by bigint(20) unsigned NOT NULL DEFAULT 0,
   reminded tinyint(3) unsigned NOT NULL DEFAULT 0,
+  spots smallint(5) unsigned NOT NULL DEFAULT 1,
+  comment varchar(500) NOT NULL DEFAULT '',
+  batch varchar(24) NOT NULL DEFAULT '',
   hours decimal(6,2) NULL,
   PRIMARY KEY  (id),
   KEY shift_id (shift_id),
   KEY event_id (event_id),
   KEY volunteer_id (volunteer_id),
-  KEY status (status)
+  KEY status (status),
+  KEY batch (batch)
 ) $charset;"
 	);
 

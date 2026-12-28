@@ -62,8 +62,8 @@
 			var ul = el('ul', 'ci-people');
 			for (var j = 0; j < sh.people.length; j++) {
 				var p = sh.people[j];
-				if (p.checked) { inCount++; }
-				if (p.confirmed || p.checked) { conf++; }
+				if (p.checked) { inCount += p.spots || 1; }
+				if (p.confirmed || p.checked) { conf += p.spots || 1; }
 				if (q && p.name.toLowerCase().indexOf(q) === -1) { continue; }
 				shown++;
 				ul.appendChild(row(p, sh));
@@ -95,7 +95,10 @@
 		b.setAttribute('aria-pressed', p.checked ? 'true' : 'false');
 		b.appendChild(el('span', 'ci-check', p.checked ? '✓' : ''));
 		var who = el('span', 'ci-who');
-		who.appendChild(el('span', 'ci-name', p.name));
+		var nm = el('span', 'ci-name', p.name);
+		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' ×' + p.spots)); }
+		who.appendChild(nm);
+		if (p.comment) { who.appendChild(el('span', 'ci-comment', '“' + p.comment + '”')); }
 		var sub = p.checked ? p.at : (sh.over ? t.noshow : t.tapin);
 		if (!p.confirmed && !p.checked) { sub += ' · ' + t.unconf; }
 		who.appendChild(el('span', 'ci-sub' + (!p.checked && sh.over ? ' ci-late' : ''), sub));
@@ -118,7 +121,7 @@
 		busy[p.id] = true;
 		p.checked = on; // Show it at once; the answer corrects it if needed.
 		p.at = on ? new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-		data['in'] += on ? 1 : -1;
+		data['in'] += (on ? 1 : -1) * (p.spots || 1);
 		render();
 		post('vsu_ci_toggle', { signup: p.id, on: on ? 1 : '' }, function (err, fresh) {
 			delete busy[p.id];

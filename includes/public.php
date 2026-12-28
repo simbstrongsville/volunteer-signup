@@ -42,8 +42,12 @@ function vsu_shortcode( $atts ) {
 	if ( ! $events ) {
 		$out .= '<p class="vsu-empty">' . esc_html__( 'No volunteer signups are open right now.', 'volunteer-signup' ) . '</p>';
 	}
-	foreach ( $events as $event_id ) {
-		$out .= vsu_render_event( $event_id, 'no' !== $atts['description'] );
+	if ( $events && vsu_multi_enabled() ) {
+		$out .= vsu_render_events_multi( $events, 'no' !== $atts['description'] ); // multi.php
+	} else {
+		foreach ( $events as $event_id ) {
+			$out .= vsu_render_event( $event_id, 'no' !== $atts['description'] );
+		}
 	}
 	$next = vsu_setting( 'auto_release' ) ? (string) vsu_setting( 'next_release' ) : '';
 	if ( $next && vsu_ts( $next ) > vsu_ts( vsu_now() ) ) {
@@ -64,20 +68,37 @@ function vsu_flash_message() {
 		'already' => array( 'ok', __( 'You\'re already signed up for that shift. Check your email for the details.', 'volunteer-signup' ) ),
 		'full'    => array( 'err', __( 'Sorry, that shift just filled up. Please pick another one.', 'volunteer-signup' ) ),
 		'closed'  => array( 'err', __( 'Sorry, signups for that shift are closed.', 'volunteer-signup' ) ),
+		'fewer'   => array( 'err', __( 'Sorry, that shift doesn\'t have that many spots left. Please pick fewer spots.', 'volunteer-signup' ) ),
 		'overlap' => array( 'err', __( 'You\'re already signed up for another shift at that time.', 'volunteer-signup' ) ),
 		'domain'  => array( 'err', __( 'Sorry, email addresses from that domain can\'t be used to sign up. Please use a different email address (for example a parent\'s or a personal one).', 'volunteer-signup' ) ),
 		'invalid' => array( 'err', __( 'Please enter your name and a valid email address.', 'volunteer-signup' ) ),
 		'slow'    => array( 'err', __( 'Too many signups from your connection. Please wait a while and try again.', 'volunteer-signup' ) ),
 		'error'   => array( 'err', __( 'Something went wrong. Please try again.', 'volunteer-signup' ) ),
+		'nopick'       => array( 'err', __( 'Please tick at least one shift.', 'volunteer-signup' ) ),
+		'some_full'    => array( 'err', __( 'Sorry, not enough spots are left in: %s. Nothing was signed up yet; please change your picks and try again.', 'volunteer-signup' ) ),
+		'already_some' => array( 'err', __( 'You\'re already signed up for: %s. Untick it and try again.', 'volunteer-signup' ) ),
+		'overlap_some' => array( 'err', __( 'You\'re already signed up for another shift at the same time as: %s. Untick it and try again.', 'volunteer-signup' ) ),
+		'overlap_pick' => array( 'err', __( 'Two of your picks are at the same time: %s. Untick one and try again.', 'volunteer-signup' ) ),
 		'mail'    => array( 'err', __( 'We saved your spot but could not send the confirmation email. Please check your email address, or contact us.', 'volunteer-signup' ) ),
 	);
 	if ( ! isset( $msgs[ $code ] ) ) {
 		return '';
 	}
-	return '<div class="vsu-msg vsu-msg-' . esc_attr( $msgs[ $code ][0] ) . '" role="status" id="vsu-msg">' . esc_html( $msgs[ $code ][1] ) . '</div>';
+	$text = $msgs[ $code ][1];
+	if ( false !== strpos( $text, '%s' ) ) { // multi.php: name the shifts.
+		$names = array();
+		foreach ( array_slice( array_map( 'absint', explode( '.', sanitize_text_field( wp_unslash( $_GET['vsu_bad'] ?? '' ) ) ) ), 0, 20 ) as $sid ) {
+			$sh = $sid ? vsu_get_shift( $sid ) : null;
+			if ( $sh ) {
+				$names[] = $sh->name . ' (' . wp_date( 'M j', vsu_ts( $sh->start_at ) ) . ')';
+			}
+		}
+		$text = sprintf( $text, $names ? implode( ', ', $names ) : __( 'one of your shifts', 'volunteer-signup' ) );
+	}
+	return '<div class="vsu-msg vsu-msg-' . esc_attr( $msgs[ $code ][0] ) . '" role="status" id="vsu-msg">' . esc_html( $text ) . '</div>';
 }
 
-function vsu_render_event( $event_id, $show_description = true ) {
+function vsu_render_event( $event_id, $show_description = true, $render_shift = 'vsu_render_shift' ) {
 	$event  = get_post( $event_id );
 	$shifts = vsu_event_shifts( $event_id );
 	$loc    = vsu_event_location( $event_id );
@@ -95,7 +116,7 @@ function vsu_render_event( $event_id, $show_description = true ) {
 	}
 	$out .= '<ul class="vsu-shifts">';
 	foreach ( $shifts as $shift ) {
-		$out .= vsu_render_shift( $shift );
+		$out .= call_user_func( $render_shift, $shift );
 	}
 	return $out . '</ul></section>';
 }
@@ -153,8 +174,19 @@ function vsu_render_form( $shift ) {
 	$out   .= '<div class="vsu-fields">';
 	$out   .= '<label for="vsu-name-' . $id . '"><span>' . esc_html__( 'Your name', 'volunteer-signup' ) . '</span><input type="text" id="vsu-name-' . $id . '" name="name" required maxlength="100" autocomplete="name"></label>';
 	$out   .= '<label for="vsu-email-' . $id . '"><span>' . esc_html__( 'Email', 'volunteer-signup' ) . '</span><input type="email" id="vsu-email-' . $id . '" name="email" required maxlength="190" autocomplete="email"></label>';
+	$max = min( max( 1, (int) vsu_setting( 'max_spots' ) ), max( 1, (int) $shift->left ) );
+	if ( $max > 1 ) {
+		$out .= '<label for="vsu-spots-' . $id . '" class="vsu-f-spots"><span>' . esc_html__( 'Spots', 'volunteer-signup' ) . '</span><select id="vsu-spots-' . $id . '" name="spots">';
+		for ( $n = 1; $n <= $max; $n++ ) {
+			$out .= '<option value="' . $n . '">' . $n . '</option>';
+		}
+		$out .= '</select></label>';
+	}
 	if ( vsu_setting( 'ask_phone' ) ) {
 		$out .= '<label for="vsu-phone-' . $id . '"><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></label>';
+	}
+	if ( vsu_setting( 'ask_comment' ) ) {
+		$out .= '<label for="vsu-comment-' . $id . '" class="vsu-f-comment"><span>' . esc_html__( 'Comment (optional)', 'volunteer-signup' ) . '</span><input type="text" id="vsu-comment-' . $id . '" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
 	}
 	$out .= '<button type="submit" class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button>';
 	$out .= '</div>';
@@ -186,7 +218,9 @@ function vsu_handle_signup() {
 
 	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
 	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-	$phone = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$spots   = max( 1, min( max( 1, (int) vsu_setting( 'max_spots' ) ), absint( $_POST['spots'] ?? 1 ) ) );
+	$comment = vsu_setting( 'ask_comment' ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 ) : '';
 	if ( '' === $name || ! is_email( $email ) ) {
 		$done( 'invalid' );
 	}
@@ -212,10 +246,10 @@ function vsu_handle_signup() {
 		if ( $existing && 'confirmed' === $existing->status ) {
 			$done( 'already' );
 		}
-		if ( $existing && ! vsu_shift_closed_reason( $shift, $existing->id ) ) {
+		if ( $existing && ! vsu_shift_closed_reason( $shift, $existing->id, $spots ) ) {
 			global $wpdb;
-			// Restart the hold and send the link again.
-			$wpdb->update( vsu_table( 'signups' ), array( 'status' => 'pending', 'created_at' => vsu_now() ), array( 'id' => $existing->id ) );
+			// Restart the hold (with what they asked for this time) and send the link again.
+			$wpdb->update( vsu_table( 'signups' ), array( 'status' => 'pending', 'created_at' => vsu_now(), 'spots' => $spots, 'comment' => $comment ), array( 'id' => $existing->id ) );
 			vsu_send_confirm_request( vsu_get_signup( $existing->id ) );
 			$done( 'resent' );
 		}
@@ -225,12 +259,15 @@ function vsu_handle_signup() {
 	if ( $reason ) {
 		$done( $shift && $shift->left <= 0 ? 'full' : 'closed' );
 	}
+	if ( vsu_shift_closed_reason( $shift, 0, $spots ) ) {
+		$done( 'fewer' );
+	}
 	if ( $vol && vsu_find_overlap( $vol->id, $shift ) ) {
 		$done( 'overlap' );
 	}
 
 	$vol    = vsu_upsert_volunteer( $email, $name, $phone );
-	$signup = vsu_create_signup( $shift, $vol, 'pending', 'web' );
+	$signup = vsu_create_signup( $shift, $vol, 'pending', 'web', $spots, $comment );
 	if ( is_wp_error( $signup ) ) {
 		$done( 'vsu_full' === $signup->get_error_code() ? 'full' : 'error' );
 	}
@@ -270,6 +307,9 @@ function vsu_link_pages() {
 		vsu_serve_ics( $ctx );
 	}
 
+	if ( 'confirm' === $action && ! empty( $signup->batch ) && count( vsu_batch_signups( $signup ) ) > 1 ) {
+		vsu_confirm_batch_page( $signup ); // multi.php
+	}
 	if ( 'confirm' === $action ) {
 		$result = vsu_confirm_signup( $signup );
 		$signup = vsu_get_signup( $signup->id );

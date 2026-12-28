@@ -98,9 +98,9 @@ function vsu_roster_event( $event_id ) {
 		$spots          += $sh->spots;
 		foreach ( $list as $s ) {
 			if ( 'confirmed' === $s->status ) {
-				$total++;
+				$total += vsu_signup_spots( $s );
 				if ( $s->checked_in_at ) {
-					$in++;
+					$in += vsu_signup_spots( $s );
 				}
 			}
 		}
@@ -168,8 +168,10 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 	$pending = 'confirmed' !== $s->status;
 	$post    = esc_url( admin_url( 'admin-post.php' ) );
 	echo '<tr class="' . ( $pending ? 'vsu-pending' : '' ) . '" data-name="' . esc_attr( strtolower( $s->name . ' ' . $s->email ) ) . '">';
-	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
-		. ( 'admin' === $s->source ? ' <span class="description">(' . esc_html__( 'added by staff', 'volunteer-signup' ) . ')</span>' : '' ) . '</td>';
+	$sp = vsu_signup_spots( $s );
+	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $sp > 1 ? ' <span class="vsu-x">×' . (int) $sp . '</span>' : '' ) . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
+		. ( 'admin' === $s->source ? ' <span class="description">(' . esc_html__( 'added by staff', 'volunteer-signup' ) . ')</span>' : '' )
+		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">“' . esc_html( $s->comment ) . '”</span>' : '' ) . '</td>';
 	echo '<td class="vsu-hide-sm"><a href="mailto:' . esc_attr( $s->email ) . '">' . esc_html( $s->email ) . '</a>' . ( $s->phone ? '<br><a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $s->phone ) ) . '">' . esc_html( $s->phone ) . '</a>' : '' ) . '</td>';
 
 	echo '<td>';
@@ -257,7 +259,7 @@ function vsu_roster_action() {
 				$h = (float) ( $_POST['hours'] ?? 0 );
 				$h = max( 0, min( 24, $h ) );
 				// Same as the shift length = no override.
-				if ( abs( $h - vsu_shift_length( $shift ) ) < 0.001 ) {
+				if ( abs( $h - vsu_shift_length( $shift ) * vsu_signup_spots( $signup ) ) < 0.001 ) {
 					$wpdb->query( $wpdb->prepare( 'UPDATE ' . vsu_table( 'signups' ) . ' SET hours = NULL WHERE id = %d', $signup->id ) );
 				} else {
 					$wpdb->update( vsu_table( 'signups' ), array( 'hours' => $h ), array( 'id' => $signup->id ), array( '%f' ), array( '%d' ) );
@@ -292,7 +294,7 @@ add_action( 'admin_post_vsu_roster_csv', function () {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
 	$event_id = absint( $_GET['event'] ?? 0 );
-	$rows     = array( array( 'Event', 'Date', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Status', 'Signed up', 'Checked in', 'Hours' ) );
+	$rows     = array( array( 'Event', 'Date', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Spots', 'Comment', 'Status', 'Signed up', 'Checked in', 'Hours' ) );
 	foreach ( vsu_event_shifts( $event_id ) as $sh ) {
 		foreach ( vsu_shift_signups( $sh->id ) as $s ) {
 			$rows[] = array(
@@ -304,6 +306,8 @@ add_action( 'admin_post_vsu_roster_csv', function () {
 				$s->name,
 				$s->email,
 				$s->phone,
+				vsu_signup_spots( $s ),
+				$s->comment,
 				$s->status,
 				(string) $s->created_at,
 				(string) $s->checked_in_at,

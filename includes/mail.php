@@ -20,10 +20,12 @@ defined( 'ABSPATH' ) || exit;
  * @param array  $opts      { unsubscribe_url, headers }
  */
 function vsu_mail( $to, $subject, $body_html, $opts = array() ) {
-	$s       = vsu_settings();
-	$headers = array( 'Content-Type: text/html; charset=UTF-8' );
-	if ( $s['reply_to'] && is_email( $s['reply_to'] ) ) {
-		$headers[] = 'Reply-To: ' . $s['reply_to'];
+	$s        = vsu_settings();
+	$sender   = vsu_mail_sender( $opts['events'] ?? array() );
+	$headers  = array( 'Content-Type: text/html; charset=UTF-8' );
+	$reply_to = $sender['email'] ? $sender['email'] : $s['reply_to'];
+	if ( $reply_to && is_email( $reply_to ) ) {
+		$headers[] = 'Reply-To: ' . $reply_to;
 	}
 	if ( ! empty( $opts['unsubscribe_url'] ) ) {
 		$headers[] = 'List-Unsubscribe: <' . esc_url_raw( $opts['unsubscribe_url'] ) . '>';
@@ -31,18 +33,58 @@ function vsu_mail( $to, $subject, $body_html, $opts = array() ) {
 	}
 	$headers = array_merge( $headers, (array) ( $opts['headers'] ?? array() ) );
 
-	$from_name = trim( (string) $s['from_name'] );
-	$set_name  = function () use ( $from_name ) {
+	$from_name  = $sender['name'];
+	$from_email = $sender['email'];
+	$set_name   = function () use ( $from_name ) {
 		return $from_name;
+	};
+	$set_email  = function () use ( $from_email ) {
+		return $from_email;
 	};
 	if ( '' !== $from_name ) {
 		add_filter( 'wp_mail_from_name', $set_name, 99 );
 	}
-	$ok = wp_mail( $to, $subject, vsu_mail_layout( $subject, $body_html, $opts ), $headers );
-	if ( '' !== $from_name ) {
-		remove_filter( 'wp_mail_from_name', $set_name, 99 );
+	if ( '' !== $from_email ) {
+		add_filter( 'wp_mail_from', $set_email, 99 );
 	}
+	$ok = wp_mail( $to, $subject, vsu_mail_layout( $subject, $body_html, $opts ), $headers );
+	remove_filter( 'wp_mail_from_name', $set_name, 99 );
+	remove_filter( 'wp_mail_from', $set_email, 99 );
 	return (bool) $ok;
+}
+
+/**
+ * Sender for an email about these events: the signup group's "Sender name"
+ * and "Sender email" (Volunteers > Signup groups), when every event points
+ * to the same sender; otherwise the Settings "From name" and the site's
+ * normal address (WP Mail SMTP). An email covering several groups (blasts,
+ * release emails) therefore uses Settings.
+ *
+ * @return array { name, email } ('' = leave to WordPress / WP Mail SMTP)
+ */
+function vsu_mail_sender( $event_ids ) {
+	$default = array( 'name' => trim( (string) vsu_setting( 'from_name' ) ), 'email' => '' );
+	$found   = null;
+	foreach ( array_unique( array_filter( array_map( 'absint', (array) $event_ids ) ) ) as $id ) {
+		$one   = array( 'name' => '', 'email' => '' );
+		$terms = get_the_terms( $id, 'vsu_group' );
+		foreach ( is_array( $terms ) ? $terms : array() as $t ) {
+			$n = trim( (string) get_term_meta( $t->term_id, 'vsu_from_name', true ) );
+			$e = trim( (string) get_term_meta( $t->term_id, 'vsu_from_email', true ) );
+			if ( $n || $e ) {
+				$one = array( 'name' => $n, 'email' => is_email( $e ) ? $e : '' );
+				break;
+			}
+		}
+		if ( null !== $found && $found !== $one ) {
+			return $default; // Different senders: use Settings.
+		}
+		$found = $one;
+	}
+	if ( ! $found ) {
+		return $default;
+	}
+	return array( 'name' => $found['name'] ? $found['name'] : $default['name'], 'email' => $found['email'] );
 }
 
 function vsu_mail_layout( $title, $body_html, $opts = array() ) {
@@ -75,6 +117,12 @@ function vsu_mail_details( $ctx ) {
 	);
 	if ( $loc ) {
 		$rows[ __( 'Where', 'volunteer-signup' ) ] = $loc;
+	}
+	if ( vsu_signup_spots( $ctx['signup'] ) > 1 ) {
+		$rows[ __( 'Spots', 'volunteer-signup' ) ] = (string) vsu_signup_spots( $ctx['signup'] );
+	}
+	if ( '' !== trim( (string) ( $ctx['signup']->comment ?? '' ) ) ) {
+		$rows[ __( 'Your comment', 'volunteer-signup' ) ] = $ctx['signup']->comment;
 	}
 	$html = '<table style="border-collapse:collapse;margin:16px 0;width:100%">';
 	foreach ( $rows as $k => $v ) {
@@ -121,7 +169,7 @@ function vsu_send_confirm_request( $signup ) {
 		/* translators: %s: e.g. "2 hours" */
 		. '<p style="color:#666;font-size:14px">' . esc_html( sprintf( __( 'We hold your spot for %s. After that it may go to someone else. If you didn\'t sign up, just ignore this email.', 'volunteer-signup' ), $hold ) ) . '</p>';
 
-	return vsu_mail( $ctx['volunteer']->email, __( 'Please confirm your volunteer spot', 'volunteer-signup' ), $body );
+	return vsu_mail( $ctx['volunteer']->email, __( 'Please confirm your volunteer spot', 'volunteer-signup' ), $body, array( 'events' => $ctx['event']->ID ) );
 }
 
 function vsu_send_confirmed( $signup ) {
@@ -137,7 +185,7 @@ function vsu_send_confirmed( $signup ) {
 		. vsu_mail_button( vsu_link( 'manage', $signup ), __( 'Cancel or switch shifts', 'volunteer-signup' ) );
 	/* translators: 1: event, 2: date */
 	$subject = sprintf( __( 'You\'re signed up: %1$s, %2$s', 'volunteer-signup' ), get_the_title( $ctx['event'] ), wp_date( 'M j', vsu_ts( $ctx['shift']->start_at ) ) );
-	return vsu_mail( $ctx['volunteer']->email, $subject, $body );
+	return vsu_mail( $ctx['volunteer']->email, $subject, $body, array( 'events' => $ctx['event']->ID ) );
 }
 
 function vsu_send_reminder( $signup ) {
@@ -163,7 +211,7 @@ function vsu_send_reminder( $signup ) {
 		. vsu_mail_button( vsu_link( 'manage', $signup ), __( 'Cancel or switch shifts', 'volunteer-signup' ) );
 	/* translators: 1: when, 2: event */
 	$subject = sprintf( __( 'Reminder: volunteering %1$s at %2$s', 'volunteer-signup' ), $when, get_the_title( $ctx['event'] ) );
-	return vsu_mail( $ctx['volunteer']->email, $subject, $body );
+	return vsu_mail( $ctx['volunteer']->email, $subject, $body, array( 'events' => $ctx['event']->ID ) );
 }
 
 function vsu_send_cancelled( $signup ) {
@@ -176,7 +224,7 @@ function vsu_send_cancelled( $signup ) {
 		. vsu_mail_details( $ctx )
 		. '<p>' . esc_html__( 'Thanks for letting us know. We hope to see you at another event!', 'volunteer-signup' ) . '</p>'
 		. vsu_mail_button( vsu_signup_url(), __( 'See other signups', 'volunteer-signup' ) );
-	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer signup was cancelled', 'volunteer-signup' ), $body );
+	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer signup was cancelled', 'volunteer-signup' ), $body, array( 'events' => $ctx['event']->ID ) );
 	vsu_notify_coordinator( $ctx, __( 'cancelled', 'volunteer-signup' ) );
 	return true;
 }
@@ -190,7 +238,7 @@ function vsu_send_swapped( $signup, $old_shift_id ) {
 		. '<p><strong>' . esc_html__( 'Your shift has been changed. Here are your new details:', 'volunteer-signup' ) . '</strong></p>'
 		. vsu_mail_details( $ctx )
 		. vsu_mail_button( vsu_link( 'manage', $signup ), __( 'Cancel or switch shifts', 'volunteer-signup' ) );
-	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer shift changed', 'volunteer-signup' ), $body );
+	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer shift changed', 'volunteer-signup' ), $body, array( 'events' => $ctx['event']->ID ) );
 	$old = vsu_get_shift( $old_shift_id );
 	/* translators: %s: old shift name */
 	vsu_notify_coordinator( $ctx, $old ? sprintf( __( 'switched from "%s" to', 'volunteer-signup' ), $old->name ) : __( 'switched to', 'volunteer-signup' ) );
@@ -208,15 +256,20 @@ function vsu_notify_coordinator( $ctx, $what ) {
 	/* translators: 1: volunteer name, 2: what happened, 3: shift, 4: event, 5: date */
 	$line = sprintf( __( '%1$s %2$s %3$s at %4$s on %5$s.', 'volunteer-signup' ), $v->name, $what, $shift->name, get_the_title( $ctx['event'] ), vsu_fmt_date( $shift->start_at ) );
 	$url  = admin_url( 'admin.php?page=vsu-rosters&event=' . (int) $shift->event_id );
-	$body = '<p>' . esc_html( $line ) . '</p><p>' . esc_html( $v->email . ( $v->phone ? ' · ' . $v->phone : '' ) ) . '</p>'
+	$sp   = vsu_signup_spots( $ctx['signup'] );
+	$body = '<p>' . esc_html( $line ) . ( $sp > 1 ? ' ' . esc_html( sprintf( /* translators: %d: spots */ __( '(%d spots)', 'volunteer-signup' ), $sp ) ) : '' ) . '</p><p>' . esc_html( $v->email . ( $v->phone ? ' · ' . $v->phone : '' ) ) . '</p>'
+		. ( '' !== trim( (string) $ctx['signup']->comment ) ? '<p>' . esc_html__( 'Comment:', 'volunteer-signup' ) . ' ' . esc_html( $ctx['signup']->comment ) . '</p>' : '' )
 		/* translators: %d: open spots */
 		. '<p>' . esc_html( sprintf( _n( 'That shift now has %d open spot.', 'That shift now has %d open spots.', $shift->left, 'volunteer-signup' ), $shift->left ) ) . '</p>'
 		. vsu_mail_button( $url, __( 'Open the roster', 'volunteer-signup' ) );
 	/* translators: %s: volunteer name */
-	vsu_mail( $to, sprintf( __( 'Volunteer change: %s', 'volunteer-signup' ), $v->name ), $body );
+	vsu_mail( $to, sprintf( __( 'Volunteer change: %s', 'volunteer-signup' ), $v->name ), $body, array( 'events' => $ctx['event']->ID ) );
 }
 
 add_action( 'vsu_signup_confirmed', function ( $id ) {
+	if ( ! empty( $GLOBALS['vsu_batch_confirming'] ) ) {
+		return; // multi.php sends one email for the whole batch.
+	}
 	vsu_send_confirmed( vsu_get_signup( $id ) );
 } );
 add_action( 'vsu_signup_swapped', function ( $id, $old ) {
