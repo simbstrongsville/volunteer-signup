@@ -154,6 +154,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await d.locator('a.row-title').first().click();
   await d.fill('#vsu_from_name', 'Concessions Volunteers');
   await d.fill('#vsu_from_email', 'concessions@example.org');
+  await d.fill('#vsu_signup_url', 'https://example.org/volunteer/concessions/');
   await d.screenshot({ path: SHOTS + '/group-sender.png', fullPage: true });
   await d.click('input[type=submit].button-primary');
   await d.waitForSelector('#message');
@@ -161,7 +162,16 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   ok((await d.textContent('#the-list')).includes('concessions@example.org'), 'group sender saved and shown in the list');
   await d.screenshot({ path: SHOTS + '/groups-list.png' });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-blast');
-  await d.screenshot({ path: SHOTS + '/blast.png' });
+  await d.selectOption('#vsu-group', await d.locator('#vsu-group option', { hasText: /^Concessions/ }).getAttribute('value'));
+  await d.fill('#vsu-subject', 'Volunteers needed');
+  await d.fill('#vsu-message', 'We still need help at the next games.');
+  await d.screenshot({ path: SHOTS + '/blast.png', fullPage: true });
+  await d.click('button[value=test]');
+  await d.waitForSelector('.notice');
+  const t = mails().filter(x => /^\[TEST\] Volunteers needed/.test(x.subject)).pop();
+  ok(t && t.message.includes('https://example.org/volunteer/concessions/'), 'group blast test: button opens the group signup page');
+  ok(t && /concessions@example\.org/.test(JSON.stringify(t.headers)), 'group blast test: replies go to the group sender');
+  ok((await d.inputValue('#vsu-group')) !== '0', 'group choice kept after the test');
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-volunteers');
   const href = await d.locator('a:has-text("Download hours")').getAttribute('href');
   const body = await (await d.request.get(href)).text();

@@ -110,8 +110,9 @@ function vsu_reminder_days() {
 }
 
 /** Where people sign up; falls back to the home page. */
-function vsu_signup_url() {
-	$u = (string) vsu_setting( 'signup_page_url' );
+function vsu_signup_url( $group_id = 0 ) {
+	$u = $group_id ? (string) get_term_meta( (int) $group_id, 'vsu_signup_url', true ) : '';
+	$u = $u ? $u : (string) vsu_setting( 'signup_page_url' );
 	return $u ? $u : home_url( '/' );
 }
 

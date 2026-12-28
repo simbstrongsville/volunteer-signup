@@ -298,4 +298,19 @@ $seen = array();
 vsu_mail( 'x@example.com', 'Test', 'Hi', array( 'events' => $other ) );
 t_ok( in_array( 'wordpress@example.org', $seen, true ) && in_array( 'Boosters', $seen, true ), 'other group: normal address, Settings name' );
 
+// Blast sent by a group: its sender, its signup page link, its events only.
+update_term_meta( (int) $g1['term_id'], 'vsu_signup_url', 'https://example.org/volunteer/concessions/' );
+$job = vsu_build_blast( 'Help!', 'We need you.', null, array(), 'test', (int) $g1['term_id'] );
+t_ok( false !== strpos( $job['html'], 'https://example.org/volunteer/concessions/' ), 'group blast button opens the group\'s signup page' );
+t_ok( false !== strpos( $job['html'], 'Multi night' ) && false === strpos( $job['html'], 'Uniform fitting' ), 'group blast lists only that group\'s events' );
+$seen = array();
+vsu_blast_send_to( $job, (object) array( 'id' => 1, 'name' => 'Pat', 'email' => 'pat@example.com' ) );
+t_ok( in_array( 'concessions@example.org', $seen, true ) && in_array( 'Concessions Team', $seen, true ), 'group blast comes from the group sender' );
+$job = vsu_build_blast( 'Help!', 'We need you.', null, array(), 'test', 0 );
+t_ok( false !== strpos( $job['html'], home_url( '/volunteer/' ) ) && false !== strpos( $job['html'], 'Uniform fitting' ), 'no group: Settings signup page, all events' );
+$seen = array();
+vsu_blast_send_to( $job, (object) array( 'id' => 1, 'name' => 'Pat', 'email' => 'pat@example.com' ) );
+t_ok( in_array( 'wordpress@example.org', $seen, true ), 'no group: normal sender' );
+t_ok( (int) $g1['term_id'] === vsu_events_group( array( $m_ev ) ) && 0 === vsu_events_group( array( $m_ev, $other ) ), 'release blast uses the group when all new events share one' );
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

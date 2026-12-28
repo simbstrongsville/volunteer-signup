@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -25,6 +25,9 @@ Volunteer signups for every event: shifts with a set number of spots, email-conf
 
 Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you use a caching plugin, exclude the signup page.
 
+== Sender addresses (important) ==
+WP Mail SMTP on our site sends through the Google Workspace account president@. Every "Sender email" used in a signup group must first be added in that account's Gmail under Settings > Accounts > "Send mail as", and confirmed from that address's own inbox (even if it is already a Workspace user). Also untick "Force From Email" in WP Mail SMTP. An address that isn't on the "Send mail as" list goes out as president@ instead.
+
 == Roles ==
 
 * Administrators can do everything.
@@ -32,6 +35,10 @@ Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.5.0 =
+* Email blasts can be sent by a signup group (its sender, its signup page link, its events).
+* Each signup group can have its own signup page link.
 
 = 0.4.0 =
 * Several spots in one signup (e.g. a parent with their kids), and an optional comment box.
@@ -77,3 +84,10 @@ Comment box: an optional comment on the signup form ("e.g. names of others comin
 Several shifts at once (a trial): people tick the shifts they want, a bar at the bottom of the screen shows "2 shifts · 3 spots" with a Continue button, and one form at the bottom signs them up for all of them. They get one email with one confirm link, then one "You're signed up" email listing every shift with its own calendar and cancel/switch links. To go back to one form per shift, untick Volunteers > Settings > "Several shifts at once".
 
 Sender per signup group: Volunteers > Signup groups, click a group, fill in "Sender name" and "Sender email". Every email about that group's events comes from that name and address, and replies go there. Emails covering several groups (like release emails) use Settings. If WP Mail SMTP has "Force From Email" ticked, it will replace the address, so untick it there, and use an address your mail account is allowed to send from.
+
+== Volunteer Signup (0.5.0) ==
+Email blasts can now be sent by a signup group. On Volunteers > Email blast, pick the group under "Sent by". The email then comes from that group's sender name and email, and its "Sign up to volunteer" button opens the group's signup page. If "List the events" is ticked, only that group's open events are listed. It still goes to every past volunteer. "Send a test to me" uses the same group.
+
+Each group has a new "Signup page link" box under Volunteers > Signup groups: put the address of the page that shows that group's signups. Blank = the signup page in Settings. The automatic email when new signups open uses the group's sender and link too, when all the newly opened events are in the same group.
+
+Remember: every group sender email must be set up as a "Send mail as" address in president@'s Gmail (see "Sender addresses" above).

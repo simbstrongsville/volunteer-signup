@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function vsu_mail( $to, $subject, $body_html, $opts = array() ) {
 	$s        = vsu_settings();
-	$sender   = vsu_mail_sender( $opts['events'] ?? array() );
+	$sender   = ! empty( $opts['group'] ) ? vsu_group_sender( $opts['group'] ) : vsu_mail_sender( $opts['events'] ?? array() );
 	$headers  = array( 'Content-Type: text/html; charset=UTF-8' );
 	$reply_to = $sender['email'] ? $sender['email'] : $s['reply_to'];
 	if ( $reply_to && is_email( $reply_to ) ) {
@@ -62,6 +62,27 @@ function vsu_mail( $to, $subject, $body_html, $opts = array() ) {
  *
  * @return array { name, email } ('' = leave to WordPress / WP Mail SMTP)
  */
+/** One group's sender, with Settings filling any blank part. */
+function vsu_group_sender( $group_id ) {
+	$n = trim( (string) get_term_meta( (int) $group_id, 'vsu_from_name', true ) );
+	$e = trim( (string) get_term_meta( (int) $group_id, 'vsu_from_email', true ) );
+	return array( 'name' => $n ? $n : trim( (string) vsu_setting( 'from_name' ) ), 'email' => is_email( $e ) ? $e : '' );
+}
+
+/** The one signup group all these events belong to (their first group), or 0. */
+function vsu_events_group( $event_ids ) {
+	$found = null;
+	foreach ( array_unique( array_filter( array_map( 'absint', (array) $event_ids ) ) ) as $id ) {
+		$terms = get_the_terms( $id, 'vsu_group' );
+		$g     = is_array( $terms ) && $terms ? (int) $terms[0]->term_id : 0;
+		if ( null !== $found && $found !== $g ) {
+			return 0;
+		}
+		$found = $g;
+	}
+	return (int) $found;
+}
+
 function vsu_mail_sender( $event_ids ) {
 	$default = array( 'name' => trim( (string) vsu_setting( 'from_name' ) ), 'email' => '' );
 	$found   = null;

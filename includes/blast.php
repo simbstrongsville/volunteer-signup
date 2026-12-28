@@ -57,8 +57,8 @@ function vsu_blast_event_list( $event_ids = null ) {
  * @param string     $kind        manual | release | test
  * @return array The job.
  */
-function vsu_queue_blast( $subject, $message, $event_ids = null, $recipients = null, $kind = 'manual' ) {
-	$job     = vsu_build_blast( $subject, $message, $event_ids, $recipients, $kind );
+function vsu_queue_blast( $subject, $message, $event_ids = null, $recipients = null, $kind = 'manual', $group = 0 ) {
+	$job     = vsu_build_blast( $subject, $message, $event_ids, $recipients, $kind, $group );
 	$queue   = (array) get_option( 'vsu_blast_queue', array() );
 	$queue[] = $job;
 	update_option( 'vsu_blast_queue', $queue, false );
@@ -67,12 +67,18 @@ function vsu_queue_blast( $subject, $message, $event_ids = null, $recipients = n
 }
 
 /** The blast job array (not queued). Same arguments as vsu_queue_blast(). */
-function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = null, $kind = 'manual' ) {
+function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = null, $kind = 'manual', $group = 0 ) {
+	$group = (int) $group;
+	$term  = $group ? get_term( $group, 'vsu_group' ) : null;
+	$group = $term && ! is_wp_error( $term ) ? $group : 0;
+	if ( null === $event_ids && $group ) {
+		$event_ids = vsu_visible_events( $term->slug ); // Only the sending group's open events.
+	}
 	$body = wpautop( esc_html( $message ) );
 	if ( false !== $event_ids ) {
 		$body .= vsu_blast_event_list( $event_ids );
 	}
-	$body .= vsu_mail_button( vsu_signup_url(), __( 'Sign up to volunteer', 'volunteer-signup' ) );
+	$body .= vsu_mail_button( vsu_signup_url( $group ), __( 'Sign up to volunteer', 'volunteer-signup' ) );
 
 	$job   = array(
 		'id'         => wp_generate_password( 10, false ),
@@ -80,6 +86,7 @@ function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = n
 		'subject'    => $subject,
 		'html'       => $body,
 		'events'     => is_array( $event_ids ) ? array_map( 'intval', $event_ids ) : array(), // Sender: one group's if they all share it.
+		'group'      => $group, // Sending group (sender + button link); 0 = by events / Settings.
 		'recipients' => null === $recipients ? vsu_blast_recipients() : array_map( 'intval', (array) $recipients ),
 		'pos'        => 0,
 		'sent'       => 0,
@@ -98,7 +105,8 @@ function vsu_queue_release_blast( array $event_ids ) {
 		$s['blast_intro'],
 		$event_ids,
 		null,
-		'release'
+		'release',
+		vsu_events_group( $event_ids ) // All from one group: its sender and link.
 	);
 }
 
@@ -164,7 +172,7 @@ function vsu_blast_send_to( $job, $v ) {
 		esc_html__( 'You get these because you volunteered with us before. %s', 'volunteer-signup' ),
 		'<a href="' . esc_url( $unsub ) . '" style="color:#666">' . esc_html__( 'Stop these emails', 'volunteer-signup' ) . '</a>'
 	) . '</p>';
-	return vsu_mail( $v->email, $job['subject'], $html, array( 'unsubscribe_url' => $unsub, 'events' => $job['events'] ?? array() ) );
+	return vsu_mail( $v->email, $job['subject'], $html, array( 'unsubscribe_url' => $unsub, 'events' => $job['events'] ?? array(), 'group' => $job['group'] ?? 0 ) );
 }
 
 function vsu_log_blast( $job ) {

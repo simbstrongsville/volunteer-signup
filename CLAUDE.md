@@ -202,6 +202,19 @@ bin/build-zip.sh
   Settings From name and WP Mail SMTP's address. Manual blasts (all open
   events) therefore use Settings. Still only `wp_mail()`; no hard-coded
   address. WP Mail SMTP's "Force From Email" overrides it.
+- **Bob's mail setup (keep this note):** WP Mail SMTP sends through the
+  Google Workspace account president@. Every group "Sender email" must be
+  added in president@'s Gmail under Settings > Accounts > "Send mail as"
+  and confirmed from that address's inbox, even if it's already a
+  Workspace user; "Force From Email" must be off. An address not on that
+  list goes out as president@. Remind Bob of this when senders come up.
+- 0.5.0: term meta `vsu_signup_url` ("Signup page link"); `vsu_signup_url(
+  $group_id )` falls back to Settings. The Email blast page has a "Sent by"
+  group picker: job `group` sets the sender (`vsu_mail( ..., array( 'group'
+  => id ) )` -> `vsu_group_sender()`), the button link, and (with "list
+  events") lists only that group's open events. Recipients are unchanged
+  (all past volunteers). Release blasts use `vsu_events_group()` when all
+  newly opened events share one group.
 
 ## Phone / tablet check-in (0.3.0, Bob's request)
 
