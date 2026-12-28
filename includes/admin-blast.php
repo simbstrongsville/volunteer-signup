@@ -20,19 +20,20 @@ function vsu_blast_page() {
 
 	echo '<div class="wrap"><h1>' . esc_html__( 'Email blast', 'volunteer-signup' ) . '</h1>';
 	/* translators: %d: people */
-	echo '<p>' . esc_html( sprintf( _n( 'Goes to %d person: everyone who has confirmed a volunteer signup before and hasn\'t unsubscribed.', 'Goes to %d people: everyone who has confirmed a volunteer signup before and hasn\'t unsubscribed.', $count, 'volunteer-signup' ), $count ) ) . '</p>';
+	echo '<p id="vsu-blast-to">' . esc_html( vsu_blast_to_text( $count, 0 ) ) . '</p>';
 
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'vsu_blast' );
-	$opts = '<option value="0">' . esc_html__( 'No group (Settings sender and signup page)', 'volunteer-signup' ) . '</option>';
+	$opts = '<option data-to="' . esc_attr( vsu_blast_to_text( $count, 0 ) ) . '" data-count="' . $count . '" value="0">' . esc_html__( 'No group (Settings sender and signup page)', 'volunteer-signup' ) . '</option>';
 	foreach ( $groups as $t ) {
 		$snd   = vsu_group_sender( $t->term_id );
-		$opts .= '<option value="' . (int) $t->term_id . '"' . selected( (int) $draft['group'], (int) $t->term_id, false ) . '>' . esc_html( $t->name . ( $snd['name'] || $snd['email'] ? ' (' . trim( $snd['name'] . ( $snd['email'] ? ' <' . $snd['email'] . '>' : '' ) ) . ')' : '' ) ) . '</option>';
+		$n     = count( vsu_blast_recipients( $t->term_id ) );
+		$opts .= '<option data-to="' . esc_attr( vsu_blast_to_text( $n, $t ) ) . '" data-count="' . $n . '" value="' . (int) $t->term_id . '"' . selected( (int) $draft['group'], (int) $t->term_id, false ) . '>' . esc_html( $t->name . ( $snd['name'] || $snd['email'] ? ' (' . trim( $snd['name'] . ( $snd['email'] ? ' <' . $snd['email'] . '>' : '' ) ) . ')' : '' ) ) . '</option>';
 	}
 	echo '<input type="hidden" name="action" value="vsu_blast">'
 		. '<table class="form-table" role="presentation">'
 		. '<tr><th><label for="vsu-group">' . esc_html__( 'Sent by', 'volunteer-signup' ) . '</label></th><td><select id="vsu-group" name="group">' . $opts . '</select>'
-		. '<p class="description">' . esc_html__( 'The email comes from this signup group\'s sender name and email, and the Sign up button opens its signup page link (set under Volunteers > Signup groups). It still goes to every past volunteer, not just that group\'s.', 'volunteer-signup' ) . '</p></td></tr>'
+		. '<p class="description">' . esc_html__( 'The email comes from this signup group\'s sender name and email, and the Sign up button opens its signup page link (set under Volunteers > Signup groups). It goes only to people who have volunteered at that group\'s events.', 'volunteer-signup' ) . '</p></td></tr>'
 		. '<tr><th><label for="vsu-subject">' . esc_html__( 'Subject', 'volunteer-signup' ) . '</label></th><td><input type="text" id="vsu-subject" name="subject" class="large-text" required value="' . esc_attr( $draft['subject'] ) . '" placeholder="' . esc_attr__( 'Volunteers needed for this month\'s games', 'volunteer-signup' ) . '"></td></tr>'
 		. '<tr><th><label for="vsu-message">' . esc_html__( 'Message', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-message" name="message" rows="8" class="large-text" required>' . esc_textarea( $draft['message'] ) . '</textarea><p class="description">' . esc_html__( 'Plain text. Each email starts with "Hi <first name>," and ends with a Sign up button and an unsubscribe link.', 'volunteer-signup' ) . '</p></td></tr>'
 		/* translators: %d: events */
@@ -40,8 +41,13 @@ function vsu_blast_page() {
 		. '</table>'
 		. '<p><button class="button" name="mode" value="test">' . esc_html__( 'Send a test to me', 'volunteer-signup' ) . '</button> '
 		/* translators: %d: people */
-		. '<button class="button button-primary" name="mode" value="send" data-vsu-confirm="' . esc_attr( sprintf( __( 'Send this email to %d people?', 'volunteer-signup' ), $count ) ) . '"' . disabled( $count, 0, false ) . '>' . esc_html__( 'Send to everyone', 'volunteer-signup' ) . '</button></p>'
-		. '</form>';
+		. '<button class="button button-primary" id="vsu-blast-send" name="mode" value="send" data-vsu-confirm="' . esc_attr( sprintf( __( 'Send this email to %d people?', 'volunteer-signup' ), $count ) ) . '"' . disabled( $count, 0, false ) . '>' . esc_html__( 'Send now', 'volunteer-signup' ) . '</button></p>'
+		. '</form>'
+		// Keep "Goes to N people" and the send confirmation in step with "Sent by".
+		. '<script>(function(){var g=document.getElementById("vsu-group"),to=document.getElementById("vsu-blast-to"),b=document.getElementById("vsu-blast-send");'
+		. 'function u(){var o=g.options[g.selectedIndex],n=parseInt(o.getAttribute("data-count"),10);to.textContent=o.getAttribute("data-to");'
+		. 'b.setAttribute("data-vsu-confirm",' . wp_json_encode( __( 'Send this email to %d people?', 'volunteer-signup' ) ) . '.replace("%d",n));b.disabled=!n;}'
+		. 'g.addEventListener("change",u);u();})();</script>';
 
 	$queue = (array) get_option( 'vsu_blast_queue', array() );
 	if ( $queue ) {
@@ -94,6 +100,9 @@ add_action( 'admin_post_vsu_blast', function () {
 		vsu_admin_back( $back, sprintf( __( 'Test sent to %s.', 'volunteer-signup' ), $user->user_email ) );
 	}
 
+	if ( ! vsu_blast_recipients( $group ) ) {
+		vsu_admin_back( $back, '!' . __( 'Nobody to send to: no one has confirmed a signup for that group\'s events yet.', 'volunteer-signup' ) );
+	}
 	delete_transient( 'vsu_blast_draft_' . get_current_user_id() );
 	$job = vsu_queue_blast( $subject, $message, $list ? null : false, null, 'manual', $group );
 	vsu_blast_tick();
@@ -104,4 +113,14 @@ add_action( 'admin_post_vsu_blast', function () {
 function vsu_blast_group_name( $group ) {
 	$t = $group ? get_term( (int) $group, 'vsu_group' ) : null;
 	return $t && ! is_wp_error( $t ) ? $t->name : '–';
+}
+
+/** "Goes to N people: ..." for the blast page. */
+function vsu_blast_to_text( $n, $term ) {
+	if ( $term ) {
+		/* translators: 1: people, 2: group */
+		return sprintf( _n( 'Goes to %1$d person: everyone who has confirmed a signup for a %2$s event and hasn\'t unsubscribed.', 'Goes to %1$d people: everyone who has confirmed a signup for a %2$s event and hasn\'t unsubscribed.', $n, 'volunteer-signup' ), $n, $term->name );
+	}
+	/* translators: %d: people */
+	return sprintf( _n( 'Goes to %d person: everyone who has confirmed a volunteer signup before and hasn\'t unsubscribed.', 'Goes to %d people: everyone who has confirmed a volunteer signup before and hasn\'t unsubscribed.', $n, 'volunteer-signup' ), $n );
 }

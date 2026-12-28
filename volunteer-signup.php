@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Volunteer Signup
  * Description:       Volunteer signups for events: shifts with spot limits, email-confirmed signups, reminders with cancel and swap links, scheduled release of signups, email blasts to past volunteers, rosters with check-in and hours history.
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VSU_VERSION', '0.5.0' );
+define( 'VSU_VERSION', '0.5.1' );
 define( 'VSU_DB_VERSION', '3' );
 define( 'VSU_FILE', __FILE__ );
 define( 'VSU_DIR', plugin_dir_path( __FILE__ ) );

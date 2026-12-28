@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.5.1 =
+* A blast sent by a signup group goes only to people who volunteered at that group's events.
 
 = 0.5.0 =
 * Email blasts can be sent by a signup group (its sender, its signup page link, its events).
@@ -91,3 +94,6 @@ Email blasts can now be sent by a signup group. On Volunteers > Email blast, pic
 Each group has a new "Signup page link" box under Volunteers > Signup groups: put the address of the page that shows that group's signups. Blank = the signup page in Settings. The automatic email when new signups open uses the group's sender and link too, when all the newly opened events are in the same group.
 
 Remember: every group sender email must be set up as a "Send mail as" address in president@'s Gmail (see "Sender addresses" above).
+
+== Volunteer Signup (0.5.1) ==
+A blast with a group picked under "Sent by" now goes only to people who have confirmed a signup for one of that group's events (and haven't unsubscribed). The line at the top of the Email blast page shows how many people that is as soon as you pick the group. Pick "No group" to send to every past volunteer. The automatic email when new signups open still goes to every past volunteer.

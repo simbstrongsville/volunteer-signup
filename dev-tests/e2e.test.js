@@ -163,6 +163,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await d.screenshot({ path: SHOTS + '/groups-list.png' });
   await d.goto(BASE + '/wp-admin/admin.php?page=vsu-blast');
   await d.selectOption('#vsu-group', await d.locator('#vsu-group option', { hasText: /^Concessions/ }).getAttribute('value'));
+  ok((await d.textContent('#vsu-blast-to')).includes('Concessions event'), 'picking a group shows how many of its volunteers get it');
   await d.fill('#vsu-subject', 'Volunteers needed');
   await d.fill('#vsu-message', 'We still need help at the next games.');
   await d.screenshot({ path: SHOTS + '/blast.png', fullPage: true });

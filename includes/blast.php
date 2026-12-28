@@ -12,9 +12,24 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Volunteer ids that get blasts. */
-function vsu_blast_recipients() {
+/** Volunteer ids that get blasts; with a group, only people who volunteered at one of its events. */
+function vsu_blast_recipients( $group = 0 ) {
 	global $wpdb;
+	if ( $group ) {
+		return array_map(
+			'intval',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					'SELECT DISTINCT v.id FROM ' . vsu_table( 'volunteers' ) . ' v JOIN ' . vsu_table( 'signups' ) . ' s ON s.volunteer_id = v.id
+					 JOIN ' . $wpdb->term_relationships . ' tr ON tr.object_id = s.event_id
+					 JOIN ' . $wpdb->term_taxonomy . ' tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+					 WHERE v.subscribed = 1 AND s.confirmed_at IS NOT NULL AND tt.taxonomy = %s AND tt.term_id = %d ORDER BY v.id',
+					'vsu_group',
+					(int) $group
+				)
+			)
+		);
+	}
 	return array_map(
 		'intval',
 		$wpdb->get_col(
@@ -87,7 +102,7 @@ function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = n
 		'html'       => $body,
 		'events'     => is_array( $event_ids ) ? array_map( 'intval', $event_ids ) : array(), // Sender: one group's if they all share it.
 		'group'      => $group, // Sending group (sender + button link); 0 = by events / Settings.
-		'recipients' => null === $recipients ? vsu_blast_recipients() : array_map( 'intval', (array) $recipients ),
+		'recipients' => null === $recipients ? vsu_blast_recipients( 'manual' === $kind ? $group : 0 ) : array_map( 'intval', (array) $recipients ), // Release emails: everyone.
 		'pos'        => 0,
 		'sent'       => 0,
 		'failed'     => 0,

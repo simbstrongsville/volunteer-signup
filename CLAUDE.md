@@ -212,8 +212,10 @@ bin/build-zip.sh
   $group_id )` falls back to Settings. The Email blast page has a "Sent by"
   group picker: job `group` sets the sender (`vsu_mail( ..., array( 'group'
   => id ) )` -> `vsu_group_sender()`), the button link, and (with "list
-  events") lists only that group's open events. Recipients are unchanged
-  (all past volunteers). Release blasts use `vsu_events_group()` when all
+  events") lists only that group's open events. 0.5.1 (Bob: yes): a manual
+  blast with a group goes only to that group's past volunteers
+  (`vsu_blast_recipients( $group )`, confirmed signup at an event in the
+  group); release blasts still go to everyone. Release blasts use `vsu_events_group()` when all
   newly opened events share one group.
 
 ## Phone / tablet check-in (0.3.0, Bob's request)

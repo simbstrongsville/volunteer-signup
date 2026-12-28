@@ -311,6 +311,16 @@ t_ok( false !== strpos( $job['html'], home_url( '/volunteer/' ) ) && false !== s
 $seen = array();
 vsu_blast_send_to( $job, (object) array( 'id' => 1, 'name' => 'Pat', 'email' => 'pat@example.com' ) );
 t_ok( in_array( 'wordpress@example.org', $seen, true ), 'no group: normal sender' );
+$u_vol = vsu_upsert_volunteer( 'uni@example.com', 'Uma Uniform', '' );
+$u_su  = vsu_create_signup( vsu_event_shifts( $other )[0], $u_vol, 'pending' );
+vsu_confirm_signup( $u_su );
+$r1 = vsu_blast_recipients( (int) $g1['term_id'] );
+$r2 = vsu_blast_recipients( (int) $g2['term_id'] );
+t_ok( in_array( (int) $m_vol->id, $r1, true ) && ! in_array( (int) $u_vol->id, $r1, true ) && array( (int) $u_vol->id ) === $r2, 'group blast goes only to that group\'s past volunteers' );
+$job = vsu_build_blast( 'Hi', 'x', null, null, 'manual', (int) $g2['term_id'] );
+t_ok( array( (int) $u_vol->id ) === $job['recipients'], 'manual group blast queues only those people' );
+$job = vsu_build_blast( 'Hi', 'x', array( $other ), null, 'release', (int) $g2['term_id'] );
+t_ok( count( $job['recipients'] ) === count( vsu_blast_recipients() ), 'release email still goes to everyone' );
 t_ok( (int) $g1['term_id'] === vsu_events_group( array( $m_ev ) ) && 0 === vsu_events_group( array( $m_ev, $other ) ), 'release blast uses the group when all new events share one' );
 
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";
