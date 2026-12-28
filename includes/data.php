@@ -308,6 +308,32 @@ function vsu_undo_check_in( $signup_id ) {
 	$wpdb->query( $wpdb->prepare( 'UPDATE ' . vsu_table( 'signups' ) . ' SET checked_in_at = NULL, checked_in_by = 0 WHERE id = %d', $signup_id ) );
 }
 
+/**
+ * Staff add someone to a shift (walk-in or phoned in): confirmed at once,
+ * no emails, optionally checked in. Re-uses their live signup if they
+ * already had one. Returns the signup or WP_Error.
+ */
+function vsu_add_walkin( $shift, $name, $email, $phone = '', $checkin = false ) {
+	global $wpdb;
+	$vol      = vsu_upsert_volunteer( $email, $name, $phone );
+	$existing = vsu_find_active_signup( $vol->id, $shift->id );
+	if ( $existing ) {
+		$wpdb->update(
+			vsu_table( 'signups' ),
+			array( 'status' => 'confirmed', 'confirmed_at' => $existing->confirmed_at ? $existing->confirmed_at : vsu_now() ),
+			array( 'id' => $existing->id )
+		);
+		$new = vsu_get_signup( $existing->id );
+	} else {
+		$new = vsu_create_signup( $shift, $vol, 'confirmed', 'admin' );
+	}
+	if ( ! is_wp_error( $new ) && $checkin && ! $new->checked_in_at ) {
+		vsu_check_in( $new->id, get_current_user_id() );
+		$new = vsu_get_signup( $new->id );
+	}
+	return $new;
+}
+
 /** Hours credited for a signup (0 unless checked in). */
 function vsu_signup_hours( $signup, $shift = null ) {
 	if ( empty( $signup->checked_in_at ) ) {

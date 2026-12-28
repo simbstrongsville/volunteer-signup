@@ -83,6 +83,7 @@ includes/
   release.php          Release schedule (window maths, cron run, release-on-save)
   blast.php            Blast recipients, queue + one-minute tick, unsubscribe
   public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
+  checkin.php          Phone/tablet check-in page ?vsu=checkin, its admin-ajax calls, menu board ⋯ link
   cron.php             15-minute cron: expire holds, reminders, auto release
   updater.php          GitHub release updates
   admin.php            Menu, notices, events list columns, "Copy with shifts"
@@ -165,6 +166,26 @@ bin/build-zip.sh
   row is the `<summary>` of a `<details>`; the form (name, email, phone,
   button in one wrapping row) opens underneath. No JavaScript.
 - Keep it compact when adding things; don't go back to stacked blocks.
+
+## Phone / tablet check-in (0.3.0, Bob's request)
+
+- `/?vsu=checkin[&event=<id>]`: standalone page (no wp-admin chrome), needs
+  a signed-in user with `vsu_checkin`; signed-out visitors go to wp-login and
+  come back. One event dated today opens by itself, otherwise a list of
+  events from 2 days ago to 7 days ahead.
+- One big row per volunteer: tap = check in (saved time and user, same as
+  the roster), tap again + confirm = undo. Unconfirmed signups are listed
+  greyed; checking one in confirms it. Search, "+ Walk-in" dialog
+  (`vsu_add_walkin()`, shared with the roster), phone icon = tel: link.
+- admin-ajax actions `vsu_ci_data`, `vsu_ci_toggle`, `vsu_ci_add` (nonce
+  `vsu_checkin`); each returns the whole event so devices stay in step, and
+  the page polls every 15 s while visible.
+- Check-in Helpers land here after login. "Phone check-in" is in the
+  Volunteers menu and on every roster. The concession-menu-board ⋯ menu
+  shows "Volunteer check-in" through its `cmb_nav_links` filter (needs
+  menu board 0.11.1+).
+- No no-login link on purpose: the roster has names and phone numbers.
+  Ask Bob before adding one.
 
 ## Release schedule (Bob's main ask, keep it)
 

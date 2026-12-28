@@ -33,6 +33,7 @@ function vsu_roster_page() {
 
 function vsu_roster_index() {
 	echo '<h1>' . esc_html__( 'Rosters & check-in', 'volunteer-signup' ) . '</h1>';
+	vsu_checkin_promo();
 	$from = vsu_add_days( vsu_now(), -14 );
 	$ids  = get_posts(
 		array(
@@ -73,6 +74,14 @@ function vsu_roster_index() {
 	}
 }
 
+/** Box at the top of the rosters list: the phone check-in address. */
+function vsu_checkin_promo() {
+	$url = vsu_checkin_url();
+	echo '<div class="vsu-promo"><p><strong>' . esc_html__( 'Checking people in at the stand?', 'volunteer-signup' ) . '</strong> '
+		. esc_html__( 'Open this on a phone or tablet and add it to the home screen. It asks the helper to sign in once, then goes straight to today\'s roster.', 'volunteer-signup' ) . '</p>'
+		. '<p><a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html__( 'Open phone check-in', 'volunteer-signup' ) . '</a> <code>' . esc_html( $url ) . '</code></p></div>';
+}
+
 function vsu_roster_event( $event_id ) {
 	$shifts = vsu_event_shifts( $event_id );
 	$loc    = vsu_event_location( $event_id );
@@ -106,6 +115,7 @@ function vsu_roster_event( $event_id ) {
 
 	echo '<div class="vsu-roster-tools">'
 		. '<input type="search" id="vsu-roster-filter" placeholder="' . esc_attr__( 'Find a name…', 'volunteer-signup' ) . '">'
+		. '<a class="button button-primary" href="' . esc_url( vsu_checkin_url( $event_id ) ) . '">' . esc_html__( 'Open phone check-in', 'volunteer-signup' ) . '</a>'
 		. '<button type="button" class="button" onclick="window.print()">' . esc_html__( 'Print', 'volunteer-signup' ) . '</button>'
 		. '<a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=vsu_roster_csv&event=' . $event_id ), 'vsu_roster_csv' ) ) . '">' . esc_html__( 'Download CSV', 'volunteer-signup' ) . '</a>';
 	if ( $manage ) {
@@ -270,17 +280,7 @@ function vsu_roster_action() {
 			if ( '' === $name || ! is_email( $email ) ) {
 				vsu_admin_back( $back, '!' . __( 'Enter a name and a valid email.', 'volunteer-signup' ) );
 			}
-			$vol      = vsu_upsert_volunteer( $email, $name, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ) );
-			$existing = vsu_find_active_signup( $vol->id, $shift->id );
-			if ( $existing ) {
-				$wpdb->update( vsu_table( 'signups' ), array( 'status' => 'confirmed', 'confirmed_at' => $existing->confirmed_at ? $existing->confirmed_at : vsu_now() ), array( 'id' => $existing->id ) );
-				$new = vsu_get_signup( $existing->id );
-			} else {
-				$new = vsu_create_signup( $shift, $vol, 'confirmed', 'admin' );
-			}
-			if ( ! is_wp_error( $new ) && ! empty( $_POST['checkin'] ) && ! $new->checked_in_at ) {
-				vsu_check_in( $new->id, get_current_user_id() );
-			}
+			vsu_add_walkin( $shift, $name, $email, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ), ! empty( $_POST['checkin'] ) );
 			/* translators: %s: name */
 			vsu_admin_back( $back, sprintf( __( 'Added %s.', 'volunteer-signup' ), $name ) );
 	}

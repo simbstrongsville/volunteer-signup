@@ -1,0 +1,63 @@
+/* Phone / tablet check-in page. Big tap targets, works one-handed. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.vsu-ci { background: #f3f4f6; color: #111827; font: 17px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+.ci-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); background: #1d4ed8; color: #fff; }
+.ci-back { color: #fff; text-decoration: none; font-size: 34px; line-height: 1; padding: 0 6px 4px 0; }
+.ci-bar-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ci-bar-title strong { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-org { font-size: 13px; opacity: .85; }
+.ci-count { font-weight: 700; font-size: 15px; white-space: nowrap; background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; }
+.ci-tools { position: sticky; top: 58px; z-index: 4; display: flex; gap: 8px; padding: 10px 14px; background: #f3f4f6; border-bottom: 1px solid #e5e7eb; }
+.ci-tools input { flex: 1; min-width: 0; font-size: 17px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }
+.ci-btn { font: inherit; font-weight: 700; font-size: 16px; padding: 10px 14px; border-radius: 10px; border: 2px solid #1d4ed8; background: #fff; color: #1d4ed8; cursor: pointer; white-space: nowrap; }
+.ci-btn-primary { background: #1d4ed8; color: #fff; }
+.ci-btn-plain { border-color: #d1d5db; color: #374151; }
+.ci-main { padding: 8px 14px 40px; max-width: 900px; margin: 0 auto; }
+.ci-shift { margin: 10px 0 18px; }
+.ci-shift-head { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 6px; font-size: 15px; }
+.ci-shift-name { font-weight: 800; }
+.ci-shift-time { color: #4b5563; }
+.ci-shift-tally { margin-left: auto; color: #4b5563; font-weight: 700; }
+.ci-people { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.ci-person { display: flex; align-items: stretch; border-top: 1px solid #f0f0f0; }
+.ci-person:first-child { border-top: 0; }
+.ci-tap { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 10px 14px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ci-tap:active { background: #eef2ff; }
+.ci-check { flex: 0 0 34px; height: 34px; border-radius: 50%; border: 2px solid #9ca3af; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #fff; }
+.ci-in .ci-check { background: #16a34a; border-color: #16a34a; }
+.ci-in { background: #f0fdf4; }
+.ci-busy .ci-tap { opacity: .6; }
+.ci-who { display: flex; flex-direction: column; min-width: 0; }
+.ci-name { font-weight: 700; font-size: 18px; }
+.ci-sub { font-size: 14px; color: #6b7280; }
+.ci-in .ci-sub { color: #15803d; font-weight: 700; }
+.ci-late { color: #b91c1c !important; font-weight: 700; }
+.ci-unconf .ci-name { color: #4b5563; }
+.ci-call { flex: 0 0 56px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 22px; color: #1d4ed8; border-left: 1px solid #f0f0f0; }
+.ci-none, .ci-empty { padding: 16px; color: #6b7280; list-style: none; }
+.ci-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 120px); background: #111827; color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; transition: transform .2s; z-index: 10; max-width: 90vw; }
+.ci-toast.ci-show { transform: translate(-50%, 0); }
+.ci-toast.ci-bad { background: #b91c1c; }
+.ci-dialog { border: 0; border-radius: 14px; padding: 18px; width: min(440px, 94vw); }
+.ci-dialog::backdrop { background: rgba(0,0,0,.45); }
+.ci-dialog h2 { margin: 0 0 12px; font-size: 20px; }
+.ci-dialog label { display: block; font-weight: 700; font-size: 15px; margin: 0 0 10px; }
+.ci-dialog input, .ci-dialog select { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+.ci-dialog small { font-weight: 400; color: #6b7280; }
+.ci-dialog-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.ci-err { color: #b91c1c; font-weight: 700; margin: 0; min-height: 1em; }
+.ci-events { list-style: none; margin: 8px 0; padding: 0; }
+.ci-events a { display: flex; flex-direction: column; gap: 2px; background: #fff; border-radius: 12px; padding: 14px 16px; margin: 0 0 10px; color: inherit; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.ci-ev-when { font-size: 14px; font-weight: 700; color: #6b7280; }
+.ci-ev-when.ci-today { color: #1d4ed8; }
+.ci-ev-title { font-size: 19px; font-weight: 700; }
+.ci-foot { font-size: 14px; color: #6b7280; text-align: center; }
+.ci-foot a { color: #1d4ed8; }
+/* Tablets: two columns of names. */
+@media (min-width: 760px) {
+	.ci-people { display: grid; grid-template-columns: 1fr 1fr; }
+	.ci-person { border-top: 1px solid #f0f0f0; }
+	.ci-person:nth-child(2) { border-top: 0; }
+	.ci-person:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+}

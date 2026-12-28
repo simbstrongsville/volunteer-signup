@@ -15,6 +15,7 @@ add_action( 'admin_menu', 'vsu_admin_menu' );
 function vsu_admin_menu() {
 	add_menu_page( __( 'Volunteers', 'volunteer-signup' ), __( 'Volunteers', 'volunteer-signup' ), VSU_CAP_CHECKIN, 'vsu-rosters', 'vsu_roster_page', 'dashicons-groups', 26 );
 	add_submenu_page( 'vsu-rosters', __( 'Rosters & check-in', 'volunteer-signup' ), __( 'Rosters & check-in', 'volunteer-signup' ), VSU_CAP_CHECKIN, 'vsu-rosters', 'vsu_roster_page' );
+	add_submenu_page( 'vsu-rosters', __( 'Phone check-in', 'volunteer-signup' ), __( 'Phone check-in ↗', 'volunteer-signup' ), VSU_CAP_CHECKIN, vsu_checkin_url() );
 	// The post type adds "Events" itself (show_in_menu = vsu-rosters).
 	add_submenu_page( 'vsu-rosters', __( 'Add event', 'volunteer-signup' ), __( 'Add event', 'volunteer-signup' ), VSU_CAP_MANAGE, 'post-new.php?post_type=vsu_event' );
 	add_submenu_page( 'vsu-rosters', __( 'Signup groups', 'volunteer-signup' ), __( 'Signup groups', 'volunteer-signup' ), VSU_CAP_MANAGE, 'edit-tags.php?taxonomy=vsu_group&post_type=vsu_event' );

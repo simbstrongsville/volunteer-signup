@@ -110,10 +110,10 @@ function vsu_maybe_upgrade() {
 	}
 }
 
-/** Coordinators and helpers land on the rosters instead of the empty dashboard. */
+/** Check-in Helpers (no edit_posts) land on the phone check-in page instead of the empty dashboard. */
 add_filter( 'login_redirect', function ( $to, $requested, $user ) {
 	if ( $user instanceof WP_User && ! $user->has_cap( 'edit_posts' ) && $user->has_cap( VSU_CAP_CHECKIN ) && ( ! $requested || admin_url() === $requested ) ) {
-		return admin_url( 'admin.php?page=vsu-rosters' );
+		return vsu_checkin_url();
 	}
 	return $to;
 }, 10, 3 );

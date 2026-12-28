@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.3.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -29,9 +29,12 @@ Email goes out through WordPress, so the WP Mail SMTP plugin delivers it. If you
 
 * Administrators can do everything.
 * **Volunteer Coordinator**: events, rosters, hours, blasts and settings, nothing else in WordPress.
-* **Volunteer Check-in Helper**: only the rosters (check in and add walk-ins). Good for the person running the stand.
+* **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.3.0 =
+* Phone and tablet check-in page: tap names to check people in, add walk-ins, stays in sync across devices.
 
 = 0.2.1 =
 * Signup page takes about half the height: one line per shift, shorter event headers, form opens under the shift.
@@ -53,3 +56,10 @@ Also new: Volunteers > Settings has a "Blocked email domains" box. Anyone whose 
 
 == Volunteer Signup (0.2.1) ==
 The signup page is about half as tall. Each shift is now one line with its time, spots left and a Sign up button, and the event's date and place sit next to its name. Tap a shift (or its Sign up button) to open the form right under it.
+
+== Volunteer Signup (0.3.0) ==
+New phone and tablet check-in page. Open it from Volunteers > Phone check-in (or the "Open phone check-in" button on a roster) and add it to the phone's home screen. It asks for a WordPress sign-in once, then opens today's event by itself.
+- Tap a name to check them in (the time is saved). Tap again to undo.
+- "Find a name" box, and "+ Walk-in" for people who weren't signed up.
+- Several phones or tablets can be used at once; each one refreshes every 15 seconds.
+- The ⋯ menu on the menu board's phone page links here too (menu board 0.11.1).

@@ -45,3 +45,4 @@
 	#adminmenumain, #wpadminbar, .vsu-roster-tools, .vsu-add-form, .vsu-noprint, .notice { display: none !important; }
 	#wpcontent { margin: 0 !important; }
 }
+.vsu-promo { background: #fff; border-left: 4px solid #2271b1; padding: 4px 14px; margin: 12px 0 16px; }

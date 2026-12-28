@@ -82,8 +82,9 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   const a = await admin.newPage();
   await a.goto(BASE + '/wp-login.php');
   await a.fill('#user_login', 'helper'); await a.fill('#user_pass', 'helper'); await a.click('#wp-submit');
-  await a.waitForURL(/vsu-rosters/);
-  ok(true, 'check-in helper lands on the rosters');
+  await a.waitForURL(/vsu=checkin/);
+  ok(true, 'check-in helper lands on the phone check-in page');
+  await a.goto(BASE + '/wp-admin/admin.php?page=vsu-rosters');
   await a.locator('table a').first().click();
   await a.screenshot({ path: SHOTS + '/roster-phone.png', fullPage: true });
   await a.locator('button.vsu-checkin').first().click();
