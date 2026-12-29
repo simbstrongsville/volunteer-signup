@@ -49,6 +49,7 @@ function vsu_shortcode( $atts ) {
 			$out .= vsu_render_event( $event_id, 'no' !== $atts['description'] );
 		}
 	}
+	$out .= vsu_change_forms_html(); // Outside the several-shifts form: forms can't nest.
 	$next = vsu_setting( 'auto_release' ) ? (string) vsu_setting( 'next_release' ) : '';
 	if ( $next && vsu_ts( $next ) > vsu_ts( vsu_now() ) ) {
 		/* translators: %s: date */
@@ -79,6 +80,8 @@ function vsu_flash_message() {
 		'already_some' => array( 'err', __( 'You\'re already signed up for: %s. Untick it and try again.', 'volunteer-signup' ) ),
 		'overlap_some' => array( 'err', __( 'You\'re already signed up for another shift at the same time as: %s. Untick it and try again.', 'volunteer-signup' ) ),
 		'overlap_pick' => array( 'err', __( 'Two of your picks are at the same time: %s. Untick one and try again.', 'volunteer-signup' ) ),
+		'links'         => array( 'ok', __( 'Thanks! If that email address has any upcoming signups, we\'ve emailed it a link for each one. (Check your spam folder if you don\'t see it.)', 'volunteer-signup' ) ),
+		'invalid_email' => array( 'err', __( 'Please enter a valid email address.', 'volunteer-signup' ) ),
 		'mail'    => array( 'err', __( 'We saved your spot but could not send the confirmation email. Please check your email address, or contact us.', 'volunteer-signup' ) ),
 	);
 	if ( ! isset( $msgs[ $code ] ) ) {
@@ -118,7 +121,7 @@ function vsu_render_event( $event_id, $show_description = true, $render_shift = 
 	foreach ( $shifts as $shift ) {
 		$out .= call_user_func( $render_shift, $shift );
 	}
-	return $out . '</ul></section>';
+	return $out . '</ul>' . vsu_change_link_html( $event_id ) . '</section>';
 }
 
 /** "5:00 – 7:00 PM", or "11:00 AM – 1:00 PM" across noon. */
@@ -178,6 +181,116 @@ function vsu_shift_people_html( $shift ) {
 			. ( '' !== $comment ? ' <span class="vsu-person-note">(' . esc_html( $comment ) . ')</span>' : '' ) . '</li>';
 	}
 	return $out ? '<ul class="vsu-people" aria-label="' . esc_attr__( 'Signed up', 'volunteer-signup' ) . '">' . $out . '</ul>' : '';
+}
+
+/*
+ * "Need to change your signup?" (0.7.0, Bob's request): a small text link
+ * under each event. It opens an email box; sending it emails that address
+ * its cancel/switch links again (vsu_handle_resend_links). The page always
+ * says the same thing, so it never shows whether an email has a signup.
+ * The inputs use the form="" attribute and the <form> elements are printed
+ * after the list, because in the several-shifts layout the events sit
+ * inside the big signup form and forms can't be nested.
+ */
+function vsu_change_link_html( $event_id ) {
+	$f = 'vsu-chg-' . (int) $event_id;
+	$GLOBALS['vsu_change_forms'][] = $f;
+	return '<details class="vsu-change"><summary>' . esc_html__( 'Need to change your signup?', 'volunteer-signup' ) . '</summary>'
+		. '<div class="vsu-change-box"><label for="' . $f . '-email">' . esc_html__( 'Your email', 'volunteer-signup' ) . '</label> '
+		. '<input type="email" id="' . $f . '-email" name="email" form="' . $f . '" required maxlength="190" autocomplete="email">'
+		. '<input type="text" name="website" form="' . $f . '" class="vsu-hp" tabindex="-1" autocomplete="off" aria-hidden="true">'
+		. ' <button type="submit" form="' . $f . '" class="vsu-button vsu-button-sm">' . esc_html__( 'Email me my links', 'volunteer-signup' ) . '</button>'
+		. '<span class="vsu-small vsu-change-help">' . esc_html__( 'We\'ll email you a link for each shift you\'re signed up for, to cancel or switch.', 'volunteer-signup' ) . '</span></div></details>';
+}
+
+function vsu_change_forms_html() {
+	$out    = '';
+	$return = get_permalink() ? get_permalink() : home_url( add_query_arg( array() ) );
+	$ts     = time();
+	foreach ( (array) ( $GLOBALS['vsu_change_forms'] ?? array() ) as $f ) {
+		$out .= '<form id="' . esc_attr( $f ) . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-change-form">'
+			. '<input type="hidden" name="action" value="vsu_resend_links">'
+			. '<input type="hidden" name="return" value="' . esc_url( $return ) . '">'
+			. '<input type="hidden" name="ts" value="' . $ts . '-' . esc_attr( substr( wp_hash( 'vsu-ts|' . $ts ), 0, 12 ) ) . '"></form>';
+	}
+	$GLOBALS['vsu_change_forms'] = array();
+	return $out;
+}
+
+add_action( 'admin_post_nopriv_vsu_resend_links', 'vsu_handle_resend_links' );
+add_action( 'admin_post_vsu_resend_links', 'vsu_handle_resend_links' );
+function vsu_handle_resend_links() {
+	$return = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['return'] ?? '' ) ), home_url( '/' ) );
+	$done   = function ( $code ) use ( $return ) {
+		wp_safe_redirect( add_query_arg( array( 'vsu_msg' => $code ), remove_query_arg( array( 'vsu_msg', 'vsu_bad' ), $return ) ) . '#vsu-msg' );
+		exit;
+	};
+	$ts = explode( '-', (string) wp_unslash( $_POST['ts'] ?? '' ) );
+	if ( '' !== trim( (string) wp_unslash( $_POST['website'] ?? '' ) )
+		|| 2 !== count( $ts )
+		|| ! hash_equals( substr( wp_hash( 'vsu-ts|' . (int) $ts[0] ), 0, 12 ), $ts[1] )
+		|| time() - (int) $ts[0] < 2 ) {
+		$done( 'error' );
+	}
+	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	if ( ! is_email( $email ) ) {
+		$done( 'invalid_email' );
+	}
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$key = 'vsu_rl_' . md5( $ip );
+	$n   = (int) get_transient( $key );
+	if ( $n >= (int) apply_filters( 'vsu_rate_limit', 15 ) ) {
+		$done( 'slow' );
+	}
+	set_transient( $key, $n + 1, HOUR_IN_SECONDS );
+	// At most one of these emails per address every 10 minutes, so the box can't be used to flood someone.
+	$mkey = 'vsu_links_' . md5( strtolower( $email ) );
+	if ( ! get_transient( $mkey ) ) {
+		set_transient( $mkey, 1, 10 * MINUTE_IN_SECONDS );
+		vsu_send_links_email( $email );
+	}
+	$done( 'links' ); // Same answer either way.
+}
+
+/** Upcoming signups (confirmed or still pending) for an email address. */
+function vsu_upcoming_signups_for( $email ) {
+	global $wpdb;
+	$vol = vsu_get_volunteer_by_email( $email );
+	if ( ! $vol ) {
+		return array();
+	}
+	return $wpdb->get_results( $wpdb->prepare(
+		'SELECT s.* FROM ' . vsu_table( 'signups' ) . ' s JOIN ' . vsu_table( 'shifts' ) . " sh ON sh.id = s.shift_id
+		 WHERE s.volunteer_id = %d AND s.status IN ('confirmed','pending') AND sh.start_at > %s ORDER BY sh.start_at ASC",
+		$vol->id,
+		vsu_now()
+	) );
+}
+
+/** "Your volunteer signups" email with each shift's links. Nothing is sent when there are none. */
+function vsu_send_links_email( $email ) {
+	$signups = vsu_upcoming_signups_for( $email );
+	if ( ! $signups ) {
+		return false;
+	}
+	$first = vsu_signup_context( $signups[0] );
+	$list  = '';
+	foreach ( $signups as $s ) {
+		$ctx = vsu_signup_context( $s );
+		if ( ! $ctx ) {
+			continue;
+		}
+		if ( 'confirmed' === $s->status ) {
+			$list .= vsu_mail_shift_line( $ctx, true );
+		} else {
+			$list .= str_replace( '</div>', '<br><a href="' . esc_url( vsu_link( 'confirm', $s ) ) . '" style="color:#b45309;font-size:14px;font-weight:bold">' . esc_html__( 'Not confirmed yet: click to confirm', 'volunteer-signup' ) . '</a></div>', vsu_mail_shift_line( $ctx ) );
+		}
+	}
+	$body = vsu_hello( $first )
+		. '<p>' . esc_html__( 'Here are your upcoming volunteer shifts. Use "Cancel or switch" if your plans change, so someone else can take your spot.', 'volunteer-signup' ) . '</p>'
+		. $list
+		. '<p style="color:#666;font-size:14px">' . esc_html__( 'You asked for this email on the signup page. If you didn\'t, you can ignore it.', 'volunteer-signup' ) . '</p>';
+	return vsu_mail( $first['volunteer']->email, __( 'Your volunteer signups', 'volunteer-signup' ), $body, array( 'events' => wp_list_pluck( $signups, 'event_id' ) ) );
 }
 
 /** Small note on the forms when names show on the page. */

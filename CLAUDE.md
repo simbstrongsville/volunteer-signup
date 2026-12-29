@@ -145,8 +145,8 @@ bin/build-zip.sh
   page (0.2.0, Bob's request).
 - `?vsu=manage&t=<token>`: switch to another open shift at the same event,
   or cancel. Both are POST buttons (mail scanners prefetch GET links, so GET
-  must never change anything except confirm). The coordinator address
-  (`notify_email`) is told about switches and cancels.
+  must never change anything except confirm). The event's group Sender
+  email is told about switches and cancels (0.7.0).
 - Tokens are `<signup id>-<hmac>` from `wp_salt('auth')`; nothing secret is
   stored and every email carries the same working link. Rotating the salts
   breaks old links.
@@ -198,6 +198,20 @@ bin/build-zip.sh
   as typed, "×N", "(comment)"; `.vsu-people`, 0.8em,
   muted. Setting `show_names` (on); the forms then say names and comments
   show on the page. Never show emails or phone numbers here.
+
+## "Need to change your signup?" (0.7.0, Bob's request)
+
+- A `<details>` text link under each event (`vsu_change_link_html()`):
+  email box -> admin-post `vsu_resend_links` -> `vsu_send_links_email()`
+  lists that address's upcoming confirmed/pending signups with manage (and
+  confirm) links. Always the same "if that address has signups" answer
+  (never reveal who signed up), IP rate limit, and one email per address
+  per 10 min. Inputs use `form=""` and the `<form>`s print after the list
+  (`vsu_change_forms_html()`) because forms can't nest inside the
+  several-shifts form.
+- Cancel/switch notices (`vsu_notify_coordinator()`) go to the event's
+  group Sender email (`vsu_event_group_email()`) only; Bob had the
+  `notify_email` setting removed (no group email = no notice).
 
 ## Sender per signup group (0.4.0)
 

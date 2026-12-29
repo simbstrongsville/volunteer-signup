@@ -62,6 +62,18 @@ function vsu_mail( $to, $subject, $body_html, $opts = array() ) {
  *
  * @return array { name, email } ('' = leave to WordPress / WP Mail SMTP)
  */
+/** The first "Sender email" among the event's signup groups, or ''. */
+function vsu_event_group_email( $event_id ) {
+	$terms = get_the_terms( $event_id, 'vsu_group' );
+	foreach ( is_array( $terms ) ? $terms : array() as $t ) {
+		$e = trim( (string) get_term_meta( $t->term_id, 'vsu_from_email', true ) );
+		if ( is_email( $e ) ) {
+			return $e;
+		}
+	}
+	return '';
+}
+
 /** One group's sender, with Settings filling any blank part. */
 function vsu_group_sender( $group_id ) {
 	$n = trim( (string) get_term_meta( (int) $group_id, 'vsu_from_name', true ) );
@@ -266,9 +278,14 @@ function vsu_send_swapped( $signup, $old_shift_id ) {
 	return true;
 }
 
-/** Short note to the coordinator address, if one is set. */
+/**
+ * Short note about a cancel or switch, to the event's signup group "Sender
+ * email" (0.7.0, Bob's request: the group address gets all its
+ * notifications; the old Settings "Tell me about changes" is gone). A
+ * group without one gets no notice.
+ */
 function vsu_notify_coordinator( $ctx, $what ) {
-	$to = trim( (string) vsu_setting( 'notify_email' ) );
+	$to = vsu_event_group_email( $ctx['event']->ID );
 	if ( ! $to ) {
 		return;
 	}

@@ -84,6 +84,16 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   ok((await p.textContent('.vsu-msg')).includes("can't be used"), 'blocked email domain refused');
   await p.screenshot({ path: SHOTS + '/blocked-domain-phone.png' });
 
+  // "Need to change your signup?" (text link under each event).
+  await p.goto(PAGE);
+  const chg = p.locator('.vsu-change').first();
+  await chg.locator('summary').click();
+  await chg.locator('input[type=email]').fill('morgan@example.com');
+  await p.waitForTimeout(2100);
+  await chg.locator('button').click();
+  await p.waitForSelector('.vsu-msg-ok');
+  ok((await p.textContent('.vsu-msg')).includes('If that email address has any upcoming signups'), 'change link: same answer whether or not there are signups');
+
   // Several shifts at once (Settings switch, on by default).
   multi(true);
   await p.goto(PAGE);

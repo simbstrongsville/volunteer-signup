@@ -345,4 +345,20 @@ if ( get_role( 'cmb_menu_editor' ) ) {
 	echo "SKIP Menu Editor checks (menu board plugin not active)\n";
 }
 
+// "Need to change your signup?": email the links again.
+$n0 = count( $vsu_mails );
+t_ok( vsu_send_links_email( 'multi@example.com' ) && count( $vsu_mails ) === $n0 + 1, 'links email sent to someone with signups' );
+$lm = end( $vsu_mails );
+t_ok( 2 === substr_count( $lm['message'], 'vsu=manage' ) && 'Your volunteer signups' === $lm['subject'], 'links email has a cancel/switch link per upcoming shift' );
+t_ok( false === vsu_send_links_email( 'nobody@example.com' ) && count( $vsu_mails ) === $n0 + 1, 'nothing sent to an address with no signups' );
+t_ok( false !== strpos( do_shortcode( '[volunteer_signups]' ), 'Need to change your signup?' ), 'signup page has the "Need to change your signup?" link' );
+
+// Cancel/switch notices go to the group's Sender email only.
+$ctx = vsu_signup_context( vsu_get_signup( $m_su[0]->id ) );
+vsu_notify_coordinator( $ctx, 'cancelled' );
+t_ok( 'concessions@example.org' === end( $vsu_mails )['to'], 'change notice goes to the group\'s Sender email' );
+$n1 = count( $vsu_mails );
+vsu_notify_coordinator( vsu_signup_context( vsu_get_signup( $u_su->id ) ), 'cancelled' );
+t_ok( count( $vsu_mails ) === $n1, 'group without a Sender email: no notice' );
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

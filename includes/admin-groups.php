@@ -40,7 +40,7 @@ function vsu_group_url_help() {
 }
 
 function vsu_group_email_help() {
-	return __( 'Replies go here too. Leave blank to use the site\'s normal sender (WP Mail SMTP). Your mail service must allow this address: add it as a "Send mail as" address in the Gmail account WP Mail SMTP uses (Gmail > Settings > Accounts) and confirm it, and untick "Force From Email" in WP Mail SMTP. Otherwise emails go out from the main address of that account.', 'volunteer-signup' );
+	return __( 'Replies go here too, and this address is told when someone cancels or switches a shift in this group (no Sender email = no notices). Leave blank to use the site\'s normal sender (WP Mail SMTP). Your mail service must allow this address: add it as a "Send mail as" address in the Gmail account WP Mail SMTP uses (Gmail > Settings > Accounts) and confirm it, and untick "Force From Email" in WP Mail SMTP. Otherwise emails go out from the main address of that account.', 'volunteer-signup' );
 }
 
 function vsu_save_group_sender( $term_id ) {

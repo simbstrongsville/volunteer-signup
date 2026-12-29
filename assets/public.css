@@ -97,3 +97,13 @@ body.vsu-page { margin: 0; background: #f3f4f6; color: #1f2937; font: 17px/1.5 -
 .vsu-multi .vsu-people { padding-left: 2.6em; }
 .vsu-person-x { font-weight: bold; }
 .vsu-person-note { font-style: italic; }
+
+/* "Need to change your signup?" text link under each event (0.7.0). */
+.vsu .vsu-change { margin: 0 0 .45em; font-size: .8em; }
+.vsu .vsu-change > summary { display: inline; cursor: pointer; list-style: none; color: var(--vsu-accent); text-decoration: underline; }
+.vsu .vsu-change > summary::-webkit-details-marker { display: none; }
+.vsu .vsu-change-box { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .5em; margin-top: .4em; }
+.vsu .vsu-change-box label { font-weight: bold; }
+.vsu .vsu-change-box input[type=email] { flex: 1 1 14em; max-width: 22em; padding: .4em; font-size: 1em; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; }
+.vsu .vsu-change-help { flex: 1 1 100%; }
+.vsu .vsu-change-form { display: none; }

@@ -56,7 +56,6 @@ function vsu_settings_page() {
 		. $text( 'org_name', __( 'Sign emails as', 'volunteer-signup' ), __( 'Shown at the bottom of every email and on the confirmation pages.', 'volunteer-signup' ) )
 		. $text( 'from_name', __( 'From name', 'volunteer-signup' ), __( 'Leave empty to use the WP Mail SMTP setting.', 'volunteer-signup' ) )
 		. $text( 'reply_to', __( 'Reply-to address', 'volunteer-signup' ), __( 'Where replies to volunteer emails go (e.g. the volunteer coordinator).', 'volunteer-signup' ), 'email' )
-		. $text( 'notify_email', __( 'Tell me about changes', 'volunteer-signup' ), __( 'Email this address when a volunteer cancels or switches shifts. Leave empty for none.', 'volunteer-signup' ), 'email' )
 		. $text( 'reminder_days', __( 'Reminders', 'volunteer-signup' ), __( 'Days before the shift, separated by commas. "3,1" sends one 3 days before and one the day before. Empty = no reminders.', 'volunteer-signup' ) )
 		. $text( 'blast_batch', __( 'Blast speed', 'volunteer-signup' ), __( 'emails per minute. Lower it if your mail service limits sending.', 'volunteer-signup' ), 'number', 'min="1" max="500"' )
 		. '</table>';
@@ -132,7 +131,7 @@ add_action( 'admin_post_vsu_settings', function () {
 	}
 	$out['org_name']        = '' === $out['org_name'] ? $d['org_name'] : $out['org_name'];
 	$out['signup_page_url'] = esc_url_raw( $in['signup_page_url'] ?? '' );
-	foreach ( array( 'reply_to', 'notify_email' ) as $k ) {
+	foreach ( array( 'reply_to' ) as $k ) {
 		$out[ $k ] = is_email( $in[ $k ] ?? '' ) ? sanitize_email( $in[ $k ] ) : '';
 	}
 	$out['blast_intro']        = sanitize_textarea_field( $in['blast_intro'] ?? '' );

@@ -17,12 +17,14 @@ foreach ( array( 'vsu_last_release', 'vsu_blast_queue', 'vsu_blast_log', 'vsu_re
 }
 $term = term_exists( 'Concessions', 'vsu_group' );
 $term = $term ? $term : wp_insert_term( 'Concessions', 'vsu_group' );
+update_term_meta( (int) $term['term_id'], 'vsu_from_name', 'Concessions Volunteers' );
+update_term_meta( (int) $term['term_id'], 'vsu_from_email', 'coordinator@example.com' ); // Gets cancel/switch notices.
+delete_term_meta( (int) $term['term_id'], 'vsu_signup_url' );
 $page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Volunteer: Concessions', 'post_content' => '<!-- wp:shortcode -->[volunteer_signups group="concessions"]<!-- /wp:shortcode -->' ) );
 vsu_update_settings( array(
 	'signup_page_url' => get_permalink( $page ),
 	'org_name'        => 'Music Boosters',
 	'next_release'    => substr( vsu_add_days( vsu_now(), 14 ), 0, 10 ) . ' 19:00',
-	'notify_email'    => 'coordinator@example.com',
 	'blocked_domains' => 'students.example.org',
 ) );
 

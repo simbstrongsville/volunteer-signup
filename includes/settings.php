@@ -15,7 +15,6 @@ function vsu_settings_defaults() {
 		'signup_page_url'    => '',        // Page with the [volunteer_signups] shortcode; used in emails.
 		'from_name'          => '',        // '' = whatever WP Mail SMTP / WordPress uses.
 		'reply_to'           => '',
-		'notify_email'       => '',        // Coordinator copy of cancellations; '' = off.
 		'hold_minutes'       => 120,       // Unconfirmed signups hold a spot this long.
 		'close_hours'        => 0,         // Stop taking signups this many hours before a shift.
 		'reminder_days'      => '3,1',     // Reminder emails this many days before the shift.
