@@ -138,7 +138,7 @@ function vsu_volunteers_page() {
 	$ly    = vsu_school_year( $today, -1 );
 
 	echo '<div class="wrap"><h1>' . esc_html__( 'Volunteer hours', 'volunteer-signup' ) . '</h1>';
-	echo '<p>' . esc_html__( 'Hours count only for shifts where the volunteer was checked in on the roster. No-shows are confirmed signups for shifts that are over with no check-in.', 'volunteer-signup' ) . '</p>';
+	echo '<p>' . esc_html__( 'Hours count only for shifts where the volunteer was checked in on the roster. No-shows are confirmed sign ups for shifts that are over with no check-in.', 'volunteer-signup' ) . '</p>';
 
 	echo '<form method="get" class="vsu-roster-tools"><input type="hidden" name="page" value="vsu-volunteers">'
 		. '<label>' . esc_html__( 'From', 'volunteer-signup' ) . ' <input type="date" name="from" value="' . esc_attr( $from ) . '"></label>'
@@ -153,7 +153,7 @@ function vsu_volunteers_page() {
 
 	$csv_args = array( 'from' => $from, 'to' => $to );
 	echo '<p><a class="button" href="' . esc_url( wp_nonce_url( add_query_arg( $csv_args + array( 'action' => 'vsu_hours_csv' ), admin_url( 'admin-post.php' ) ), 'vsu_hours_csv' ) ) . '">' . esc_html__( 'Download hours (CSV)', 'volunteer-signup' ) . '</a> '
-		. '<a class="button" href="' . esc_url( wp_nonce_url( add_query_arg( $csv_args + array( 'action' => 'vsu_signups_csv' ), admin_url( 'admin-post.php' ) ), 'vsu_hours_csv' ) ) . '">' . esc_html__( 'Download every signup (CSV)', 'volunteer-signup' ) . '</a></p>';
+		. '<a class="button" href="' . esc_url( wp_nonce_url( add_query_arg( $csv_args + array( 'action' => 'vsu_signups_csv' ), admin_url( 'admin-post.php' ) ), 'vsu_hours_csv' ) ) . '">' . esc_html__( 'Download every sign up (CSV)', 'volunteer-signup' ) . '</a></p>';
 
 	$sum_hours = 0;
 	foreach ( $totals as $t ) {
@@ -209,7 +209,7 @@ function vsu_volunteer_detail( $vid ) {
 		. '<tr><th>' . esc_html__( 'Name', 'volunteer-signup' ) . '</th><td><input type="text" class="regular-text" name="name" value="' . esc_attr( $v->name ) . '"></td></tr>'
 		. '<tr><th>' . esc_html__( 'Email', 'volunteer-signup' ) . '</th><td><a href="mailto:' . esc_attr( $v->email ) . '">' . esc_html( $v->email ) . '</a></td></tr>'
 		. '<tr><th>' . esc_html__( 'Phone', 'volunteer-signup' ) . '</th><td><input type="text" name="phone" value="' . esc_attr( $v->phone ) . '"></td></tr>'
-		. '<tr><th>' . esc_html__( 'Email blasts', 'volunteer-signup' ) . '</th><td><label><input type="checkbox" name="subscribed" value="1"' . checked( (int) $v->subscribed, 1, false ) . '> ' . esc_html__( 'Gets "new signups" emails', 'volunteer-signup' ) . '</label></td></tr>'
+		. '<tr><th>' . esc_html__( 'Email blasts', 'volunteer-signup' ) . '</th><td><label><input type="checkbox" name="subscribed" value="1"' . checked( (int) $v->subscribed, 1, false ) . '> ' . esc_html__( 'Gets "new sign ups" emails', 'volunteer-signup' ) . '</label></td></tr>'
 		. '<tr><th>' . esc_html__( 'First signed up', 'volunteer-signup' ) . '</th><td>' . esc_html( $v->created_at ? wp_date( 'M j, Y', vsu_ts( $v->created_at ) ) : '—' ) . '</td></tr>'
 		. '</table><p><button class="button button-primary">' . esc_html__( 'Save', 'volunteer-signup' ) . '</button></p></form>';
 

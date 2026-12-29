@@ -349,9 +349,9 @@ if ( get_role( 'cmb_menu_editor' ) ) {
 $n0 = count( $vsu_mails );
 t_ok( vsu_send_links_email( 'multi@example.com' ) && count( $vsu_mails ) === $n0 + 1, 'links email sent to someone with signups' );
 $lm = end( $vsu_mails );
-t_ok( 2 === substr_count( $lm['message'], 'vsu=manage' ) && 'Your volunteer signups' === $lm['subject'], 'links email has a cancel/switch link per upcoming shift' );
+t_ok( 2 === substr_count( $lm['message'], 'vsu=manage' ) && 'Your volunteer sign ups' === $lm['subject'], 'links email has a cancel/switch link per upcoming shift' );
 t_ok( false === vsu_send_links_email( 'nobody@example.com' ) && count( $vsu_mails ) === $n0 + 1, 'nothing sent to an address with no signups' );
-t_ok( false !== strpos( do_shortcode( '[volunteer_signups]' ), 'Need to change your signup?' ), 'signup page has the "Need to change your signup?" link' );
+t_ok( false !== strpos( do_shortcode( '[volunteer_signups]' ), 'Need to change your sign up?' ), 'signup page has the "Need to change your signup?" link' );
 
 // Cancel/switch notices go to the group's Sender email only.
 $ctx = vsu_signup_context( vsu_get_signup( $m_su[0]->id ) );

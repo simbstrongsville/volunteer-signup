@@ -27,28 +27,28 @@ function vsu_settings_page() {
 	wp_nonce_field( 'vsu_settings' );
 	echo '<input type="hidden" name="action" value="vsu_settings">';
 
-	echo '<h2>' . esc_html__( 'Signup page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
-		. $text( 'signup_page_url', __( 'Signup page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one signup group). Emails link here.', 'volunteer-signup' ), 'url' )
+	echo '<h2>' . esc_html__( 'Sign up page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
+		. $text( 'signup_page_url', __( 'Sign up page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one sign up group). Emails link here.', 'volunteer-signup' ), 'url' )
 		. $check( 'ask_phone', __( 'Phone number', 'volunteer-signup' ), __( 'Ask for a phone number (optional for the volunteer)', 'volunteer-signup' ) )
-		. $check( 'show_names', __( 'Show who signed up', 'volunteer-signup' ), __( 'List confirmed volunteers\' names and comments under each shift on the signup page (anyone can see the page)', 'volunteer-signup' ) )
+		. $check( 'show_names', __( 'Show who signed up', 'volunteer-signup' ), __( 'List confirmed volunteers\' names and comments under each shift on the sign up page (anyone can see the page)', 'volunteer-signup' ) )
 		. $check( 'multi_shift', __( 'Several shifts at once', 'volunteer-signup' ), __( 'Let people tick several shifts and sign up for all of them with one form and one confirmation email. Untick to go back to one form per shift.', 'volunteer-signup' ) )
-		. $check( 'ask_comment', __( 'Comment box', 'volunteer-signup' ), __( 'Show an optional comment box on the signup form', 'volunteer-signup' ) )
-		. $text( 'max_spots', __( 'Spots per signup', 'volunteer-signup' ), __( 'The most spots one person (one email) can take in a shift, e.g. a parent signing up with their kids. 1 = one spot each.', 'volunteer-signup' ), 'number', 'min="1" max="20"' )
+		. $check( 'ask_comment', __( 'Comment box', 'volunteer-signup' ), __( 'Show an optional comment box on the sign up form', 'volunteer-signup' ) )
+		. $text( 'max_spots', __( 'Spots per sign up', 'volunteer-signup' ), __( 'The most spots one person (one email) can take in a shift, e.g. a parent signing up with their kids. 1 = one spot each.', 'volunteer-signup' ), 'number', 'min="1" max="20"' )
 		. '<tr><th><label for="vsu-blocked_domains">' . esc_html__( 'Blocked email domains', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-blocked_domains" name="vsu[blocked_domains]" rows="4" class="regular-text" placeholder="students.example.org">' . esc_textarea( $s['blocked_domains'] ) . '</textarea><p class="description">' . esc_html__( 'One per line. People can\'t sign up with an email address from these domains (the part after the @). Blocking a domain also blocks its subdomains, so "school.org" also blocks "students.school.org". Staff can still add anyone on a roster.', 'volunteer-signup' ) . '</p></td></tr>'
-		. $text( 'hold_minutes', __( 'Hold unconfirmed spots for', 'volunteer-signup' ), __( 'minutes. A signup counts as soon as the form is sent, and is released if the email link isn\'t clicked in this time.', 'volunteer-signup' ), 'number', 'min="5" max="2880"' )
-		. $text( 'close_hours', __( 'Close signups', 'volunteer-signup' ), __( 'hours before a shift starts (0 = take signups until it starts).', 'volunteer-signup' ), 'number', 'min="0" max="168" step="0.5"' )
+		. $text( 'hold_minutes', __( 'Hold unconfirmed spots for', 'volunteer-signup' ), __( 'minutes. A sign up counts as soon as the form is sent, and is released if the email link isn\'t clicked in this time.', 'volunteer-signup' ), 'number', 'min="5" max="2880"' )
+		. $text( 'close_hours', __( 'Close sign ups', 'volunteer-signup' ), __( 'hours before a shift starts (0 = take sign ups until it starts).', 'volunteer-signup' ), 'number', 'min="0" max="168" step="0.5"' )
 		. '</table>';
 
 	echo '<h2>' . esc_html__( 'Release schedule', 'volunteer-signup' ) . '</h2>';
 	echo '<p>' . esc_html__( 'Events set to "Automatic" stay hidden until a release opens them. Each release opens every event within the look-ahead window, so people can\'t sign up months ahead and forget.', 'volunteer-signup' ) . '</p>';
 	echo '<table class="form-table" role="presentation">'
-		. $check( 'auto_release', __( 'Automatic release', 'volunteer-signup' ), __( 'Open new signups on a schedule', 'volunteer-signup' ) )
+		. $check( 'auto_release', __( 'Automatic release', 'volunteer-signup' ), __( 'Open new sign ups on a schedule', 'volunteer-signup' ) )
 		. '<tr><th><label for="vsu-next_release">' . esc_html__( 'Next release', 'volunteer-signup' ) . '</label></th><td><input type="datetime-local" id="vsu-next_release" name="vsu[next_release]" value="' . esc_attr( $s['next_release'] ? str_replace( ' ', 'T', $s['next_release'] ) : '' ) . '">'
 		. '<p class="description">' . esc_html__( 'Date and time of the next release. After each one it moves forward by the number of days below.', 'volunteer-signup' ) . '</p></td></tr>'
 		. $text( 'release_every_days', __( 'Release every', 'volunteer-signup' ), __( 'days', 'volunteer-signup' ), 'number', 'min="1" max="90"' )
 		. $text( 'lookahead_days', __( 'Open events up to', 'volunteer-signup' ), __( 'days ahead of each release', 'volunteer-signup' ), 'number', 'min="1" max="365"' )
 		. $check( 'blast_on_release', __( 'Email on release', 'volunteer-signup' ), __( 'When a release opens events, email everyone who has volunteered before', 'volunteer-signup' ) )
-		. $text( 'blast_subject', __( 'Release email subject', 'volunteer-signup' ), '', 'text', 'placeholder="' . esc_attr__( 'New volunteer signups are open', 'volunteer-signup' ) . '"' )
+		. $text( 'blast_subject', __( 'Release email subject', 'volunteer-signup' ), '', 'text', 'placeholder="' . esc_attr__( 'New volunteer sign ups are open', 'volunteer-signup' ) . '"' )
 		. '<tr><th><label for="vsu-blast_intro">' . esc_html__( 'Release email message', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-blast_intro" name="vsu[blast_intro]" rows="3" class="large-text">' . esc_textarea( $s['blast_intro'] ) . '</textarea><p class="description">' . esc_html__( 'The newly opened events and a Sign up button are added below this.', 'volunteer-signup' ) . '</p></td></tr>'
 		. '</table>';
 
@@ -85,7 +85,7 @@ function vsu_settings_page() {
 	wp_nonce_field( 'vsu_release_now' );
 	echo '<input type="hidden" name="action" value="vsu_release_now">'
 		. '<p><label><input type="checkbox" name="blast" value="1"' . checked( ! empty( $s['blast_on_release'] ), true, false ) . '> ' . esc_html__( 'Also email past volunteers about them', 'volunteer-signup' ) . '</label></p>'
-		. '<p><button class="button"' . disabled( ! $pending, true, false ) . ' data-vsu-confirm="' . esc_attr__( 'Open these signups now?', 'volunteer-signup' ) . '">' . esc_html__( 'Release now', 'volunteer-signup' ) . '</button> <span class="description">' . esc_html__( 'Doesn\'t change the schedule.', 'volunteer-signup' ) . '</span></p></form>';
+		. '<p><button class="button"' . disabled( ! $pending, true, false ) . ' data-vsu-confirm="' . esc_attr__( 'Open these sign ups now?', 'volunteer-signup' ) . '">' . esc_html__( 'Release now', 'volunteer-signup' ) . '</button> <span class="description">' . esc_html__( 'Doesn\'t change the schedule.', 'volunteer-signup' ) . '</span></p></form>';
 
 	$log = array_reverse( (array) get_option( 'vsu_release_log', array() ) );
 	if ( $log ) {

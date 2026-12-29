@@ -1,7 +1,7 @@
-=== Volunteer Signup ===
+=== Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.7.4
+Stable tag: 0.7.5
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.7.5 =
+* Every screen and email now says "sign up" instead of "signup".
 
 = 0.7.4 =
 * "Need to change your signup?" sits in a shaded strip across the bottom of each event, so it's clearly for the whole event.
@@ -151,3 +154,6 @@ A volunteer's note now shows as plain text, without quote marks or slanted lette
 
 == Volunteer Signup (0.7.4) ==
 The "Need to change your signup?" link now sits centered in a light grey strip across the bottom of each event box, so it reads as being for the whole event and not just the last shift.
+
+== Volunteer Sign Up (0.7.5) ==
+Every screen and email now says "sign up" (two words) instead of "signup": the sign up page, emails, the check-in page and the WordPress screens, and the plugin is now listed as "Volunteer Sign Up". The page shortcode [volunteer_signups] and all links stay the same, so nothing needs changing on the site.

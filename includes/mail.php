@@ -196,7 +196,7 @@ function vsu_send_confirm_request( $signup ) {
 		: sprintf( _n( '%d minute', '%d minutes', $mins, 'volunteer-signup' ), $mins );
 
 	$body = vsu_hello( $ctx )
-		. '<p>' . esc_html__( 'Thanks for signing up to volunteer! Please click the button below to confirm your spot. Your signup is not final until you do.', 'volunteer-signup' ) . '</p>'
+		. '<p>' . esc_html__( 'Thanks for signing up to volunteer! Please click the button below to confirm your spot. Your sign up is not final until you do.', 'volunteer-signup' ) . '</p>'
 		. vsu_mail_details( $ctx )
 		. vsu_mail_button( vsu_link( 'confirm', $signup ), __( 'Confirm my spot', 'volunteer-signup' ) )
 		/* translators: %s: e.g. "2 hours" */
@@ -253,11 +253,11 @@ function vsu_send_cancelled( $signup ) {
 		return false;
 	}
 	$body = vsu_hello( $ctx )
-		. '<p>' . esc_html__( 'Your volunteer signup has been cancelled:', 'volunteer-signup' ) . '</p>'
+		. '<p>' . esc_html__( 'Your volunteer sign up has been cancelled:', 'volunteer-signup' ) . '</p>'
 		. vsu_mail_details( $ctx )
 		. '<p>' . esc_html__( 'Thanks for letting us know. We hope to see you at another event!', 'volunteer-signup' ) . '</p>'
-		. vsu_mail_button( vsu_signup_url(), __( 'See other signups', 'volunteer-signup' ) );
-	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer signup was cancelled', 'volunteer-signup' ), $body, array( 'events' => $ctx['event']->ID ) );
+		. vsu_mail_button( vsu_signup_url(), __( 'See other sign ups', 'volunteer-signup' ) );
+	vsu_mail( $ctx['volunteer']->email, __( 'Your volunteer sign up was cancelled', 'volunteer-signup' ), $body, array( 'events' => $ctx['event']->ID ) );
 	vsu_notify_coordinator( $ctx, __( 'cancelled', 'volunteer-signup' ) );
 	return true;
 }

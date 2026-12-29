@@ -241,7 +241,7 @@ function vsu_send_confirm_request_batch( array $signups ) {
 		}
 	}
 	$body = vsu_hello( $first )
-		. '<p>' . esc_html__( 'Thanks for signing up to volunteer! Please click the button below to confirm these shifts. Your signup is not final until you do.', 'volunteer-signup' ) . '</p>'
+		. '<p>' . esc_html__( 'Thanks for signing up to volunteer! Please click the button below to confirm these shifts. Your sign up is not final until you do.', 'volunteer-signup' ) . '</p>'
 		. $list
 		. vsu_mail_button( vsu_link( 'confirm', $signups[0] ), __( 'Confirm my spots', 'volunteer-signup' ) )
 		. '<p style="color:#666;font-size:14px">' . esc_html__( 'We hold your spots for a little while. After that they may go to someone else. If you didn\'t sign up, just ignore this email.', 'volunteer-signup' ) . '</p>';
@@ -337,7 +337,7 @@ function vsu_confirm_batch_page( $signup ) {
 		}
 	}
 	if ( ! $ok && ! $fail ) {
-		$body .= '<p>' . esc_html__( 'These signups were cancelled earlier, so there is nothing to confirm.', 'volunteer-signup' ) . '</p>';
+		$body .= '<p>' . esc_html__( 'These sign ups were cancelled earlier, so there is nothing to confirm.', 'volunteer-signup' ) . '</p>';
 	}
 	vsu_render_page( $ok ? __( 'You\'re signed up!', 'volunteer-signup' ) : __( 'Not confirmed', 'volunteer-signup' ), $body . vsu_page_back() );
 }

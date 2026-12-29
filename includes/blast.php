@@ -116,7 +116,7 @@ function vsu_build_blast( $subject, $message, $event_ids = null, $recipients = n
 function vsu_queue_release_blast( array $event_ids ) {
 	$s = vsu_settings();
 	return vsu_queue_blast(
-		$s['blast_subject'] ? $s['blast_subject'] : __( 'New volunteer signups are open', 'volunteer-signup' ),
+		$s['blast_subject'] ? $s['blast_subject'] : __( 'New volunteer sign ups are open', 'volunteer-signup' ),
 		$s['blast_intro'],
 		$event_ids,
 		null,

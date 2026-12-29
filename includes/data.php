@@ -72,11 +72,11 @@ function vsu_shift_taken( $shift_id, $exclude_signup = 0 ) {
  */
 function vsu_shift_closed_reason( $shift, $exclude_signup = 0, $need = 1 ) {
 	if ( ! $shift || ! vsu_event_is_visible( $shift->event_id ) ) {
-		return __( 'Signups for this event are not open.', 'volunteer-signup' );
+		return __( 'Sign ups for this event are not open.', 'volunteer-signup' );
 	}
 	$close = vsu_ts( $shift->start_at ) - (float) vsu_setting( 'close_hours' ) * HOUR_IN_SECONDS;
 	if ( vsu_ts( vsu_now() ) >= $close ) {
-		return __( 'Signups for this shift have closed.', 'volunteer-signup' );
+		return __( 'Sign ups for this shift have closed.', 'volunteer-signup' );
 	}
 	$taken = vsu_shift_taken( $shift->id, $exclude_signup );
 	if ( $taken >= $shift->spots ) {
@@ -207,7 +207,7 @@ function vsu_create_signup( $shift, $volunteer, $status = 'pending', $source = '
 		$row['reminded']     = vsu_reminders_already_due( $shift, $now );
 	}
 	if ( ! $wpdb->insert( vsu_table( 'signups' ), $row ) ) {
-		return new WP_Error( 'vsu_db', __( 'Could not save the signup. Please try again.', 'volunteer-signup' ) );
+		return new WP_Error( 'vsu_db', __( 'Could not save the sign up. Please try again.', 'volunteer-signup' ) );
 	}
 	$id = (int) $wpdb->insert_id;
 

@@ -26,7 +26,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   multi(false); // One form per shift first; "several shifts" further down.
   await p.goto(PAGE);
   ok(await p.locator('.vsu-event').count() === 2, 'signup page shows the 2 released events');
-  ok((await p.textContent('.vsu')).includes('More signups open'), 'shows when more signups open');
+  ok((await p.textContent('.vsu')).includes('More sign ups open'), 'shows when more signups open');
   await p.screenshot({ path: SHOTS + '/signup-page-phone.png', fullPage: true });
 
   const shift = p.locator('.vsu-shift').nth(2); // Cleanup, 3 spots.
@@ -92,7 +92,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await p.waitForTimeout(2100);
   await chg.locator('button').click();
   await p.waitForSelector('.vsu-msg-ok');
-  ok((await p.textContent('.vsu-msg')).includes('If that email address has any upcoming signups'), 'change link: same answer whether or not there are signups');
+  ok((await p.textContent('.vsu-msg')).includes('If that email address has any upcoming sign ups'), 'change link: same answer whether or not there are signups');
 
   // Several shifts at once (Settings switch, on by default).
   multi(true);

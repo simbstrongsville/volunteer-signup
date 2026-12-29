@@ -50,7 +50,7 @@ function vsu_roster_index() {
 	if ( ! $ids ) {
 		echo '<p>' . esc_html__( 'No events in the last two weeks or coming up.', 'volunteer-signup' ) . '</p>';
 	} else {
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Date', 'volunteer-signup' ) . '</th><th>' . esc_html__( 'Event', 'volunteer-signup' ) . '</th><th>' . esc_html__( 'Signed up', 'volunteer-signup' ) . '</th><th class="vsu-hide-sm">' . esc_html__( 'Signup page', 'volunteer-signup' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Date', 'volunteer-signup' ) . '</th><th>' . esc_html__( 'Event', 'volunteer-signup' ) . '</th><th>' . esc_html__( 'Signed up', 'volunteer-signup' ) . '</th><th class="vsu-hide-sm">' . esc_html__( 'Sign up page', 'volunteer-signup' ) . '</th></tr></thead><tbody>';
 		$today = vsu_today();
 		foreach ( $ids as $id ) {
 			$d      = vsu_event_date( $id );
@@ -171,7 +171,7 @@ function vsu_roster_add_form( $event_id, $shifts, $now ) {
 		. '<label>' . esc_html__( 'Name', 'volunteer-signup' ) . '<input type="text" name="name" required></label>'
 		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input type="email" name="email" required></label>'
 		. '<label>' . esc_html__( 'Phone', 'volunteer-signup' ) . '<input type="text" name="phone"></label>';
-	echo '<label class="vsu-add-comment">' . esc_html__( 'Note (shows on the signup page)', 'volunteer-signup' ) . '<input type="text" name="comment" maxlength="300"></label></div>';
+	echo '<label class="vsu-add-comment">' . esc_html__( 'Note (shows on the sign up page)', 'volunteer-signup' ) . '<input type="text" name="comment" maxlength="300"></label></div>';
 	echo '<fieldset class="vsu-add-shifts"><legend>' . esc_html__( 'Shifts', 'volunteer-signup' ) . '</legend>';
 	foreach ( $shifts as $sh ) {
 		/* translators: %d: open spots */
@@ -294,7 +294,7 @@ function vsu_roster_action() {
 	$back   = vsu_roster_url( $shift->event_id, $shift->id );
 	$manage = current_user_can( VSU_CAP_MANAGE );
 	if ( 'add' !== $do && ( ! $signup || (int) $signup->shift_id !== $shift->id ) ) {
-		vsu_admin_back( $back, '!' . __( 'That signup was not found. Someone may have changed it; the roster is refreshed.', 'volunteer-signup' ) );
+		vsu_admin_back( $back, '!' . __( 'That sign up was not found. Someone may have changed it; the roster is refreshed.', 'volunteer-signup' ) );
 	}
 
 	switch ( $do ) {

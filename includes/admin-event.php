@@ -15,13 +15,13 @@ defined( 'ABSPATH' ) || exit;
 add_action( 'add_meta_boxes_vsu_event', function () {
 	add_meta_box( 'vsu_event_details', __( 'When and where', 'volunteer-signup' ), 'vsu_event_details_box', 'vsu_event', 'normal', 'high' );
 	add_meta_box( 'vsu_event_shifts', __( 'Shifts', 'volunteer-signup' ), 'vsu_event_shifts_box', 'vsu_event', 'normal', 'high' );
-	add_meta_box( 'vsu_event_release', __( 'Signup page', 'volunteer-signup' ), 'vsu_event_release_box', 'vsu_event', 'side', 'high' );
+	add_meta_box( 'vsu_event_release', __( 'Sign up page', 'volunteer-signup' ), 'vsu_event_release_box', 'vsu_event', 'side', 'high' );
 } );
 
 // The description editor is optional; say what it's for.
 add_action( 'edit_form_after_title', function ( $post ) {
 	if ( 'vsu_event' === $post->post_type ) {
-		echo '<p class="description" style="margin:12px 0 4px">' . esc_html__( 'Description (optional): shown above the shifts on the signup page and in the confirmation and reminder emails. Good for where to park, what to wear, who to ask for.', 'volunteer-signup' ) . '</p>';
+		echo '<p class="description" style="margin:12px 0 4px">' . esc_html__( 'Description (optional): shown above the shifts on the sign up page and in the confirmation and reminder emails. Good for where to park, what to wear, who to ask for.', 'volunteer-signup' ) . '</p>';
 	}
 } );
 
@@ -48,16 +48,16 @@ function vsu_event_release_box( $post ) {
 		$st = vsu_event_state( $post->ID );
 		echo '<p><strong>' . esc_html__( 'Now:', 'volunteer-signup' ) . '</strong> <span class="vsu-state vsu-state-' . esc_attr( $st['state'] ) . '">' . esc_html( $st['label'] ) . '</span></p>';
 		if ( vsu_event_released_at( $post->ID ) ) {
-			echo '<p><label><input type="checkbox" name="vsu_unrelease" value="1"> ' . esc_html__( 'Take it off the signup page again (it will show at the next release)', 'volunteer-signup' ) . '</label></p>';
+			echo '<p><label><input type="checkbox" name="vsu_unrelease" value="1"> ' . esc_html__( 'Take it off the sign up page again (it will show at the next release)', 'volunteer-signup' ) . '</label></p>';
 		}
 		echo '<p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=vsu-rosters&event=' . (int) $post->ID ) ) . '">' . esc_html__( 'Open roster', 'volunteer-signup' ) . '</a></p>';
 	}
-	echo '<p class="description">' . esc_html__( 'Use a signup group (below) to choose which volunteer page the event shows on.', 'volunteer-signup' ) . '</p>';
+	echo '<p class="description">' . esc_html__( 'Use a sign up group (below) to choose which volunteer page the event shows on.', 'volunteer-signup' ) . '</p>';
 }
 
 function vsu_event_shifts_box( $post ) {
 	$shifts = vsu_event_shifts( $post->ID );
-	echo '<p class="description">' . esc_html__( 'Each shift shows on the signup page with its own Sign up button. If the end time is earlier than the start, the shift ends the next day.', 'volunteer-signup' ) . '</p>';
+	echo '<p class="description">' . esc_html__( 'Each shift shows on the sign up page with its own Sign up button. If the end time is earlier than the start, the shift ends the next day.', 'volunteer-signup' ) . '</p>';
 	echo '<div id="vsu-shift-rows">';
 	$i = 0;
 	foreach ( $shifts as $sh ) {
@@ -191,6 +191,6 @@ add_action( 'admin_notices', function () {
 	if ( $kept ) {
 		delete_transient( $key );
 		/* translators: %s: shift names */
-		echo '<div class="notice notice-warning"><p>' . esc_html( sprintf( __( 'These shifts were not deleted because volunteers are signed up: %s. Cancel those signups on the roster first.', 'volunteer-signup' ), implode( ', ', $kept ) ) ) . '</p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html( sprintf( __( 'These shifts were not deleted because volunteers are signed up: %s. Cancel those sign ups on the roster first.', 'volunteer-signup' ), implode( ', ', $kept ) ) ) . '</p></div>';
 	}
 } );

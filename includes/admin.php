@@ -18,7 +18,7 @@ function vsu_admin_menu() {
 	add_submenu_page( 'vsu-rosters', __( 'Phone check-in', 'volunteer-signup' ), __( 'Phone check-in ↗', 'volunteer-signup' ), VSU_CAP_CHECKIN, vsu_checkin_url() );
 	// The post type adds "Events" itself (show_in_menu = vsu-rosters).
 	add_submenu_page( 'vsu-rosters', __( 'Add event', 'volunteer-signup' ), __( 'Add event', 'volunteer-signup' ), VSU_CAP_MANAGE, 'post-new.php?post_type=vsu_event' );
-	add_submenu_page( 'vsu-rosters', __( 'Signup groups', 'volunteer-signup' ), __( 'Signup groups', 'volunteer-signup' ), VSU_CAP_MANAGE, 'edit-tags.php?taxonomy=vsu_group&post_type=vsu_event' );
+	add_submenu_page( 'vsu-rosters', __( 'Sign up groups', 'volunteer-signup' ), __( 'Sign up groups', 'volunteer-signup' ), VSU_CAP_MANAGE, 'edit-tags.php?taxonomy=vsu_group&post_type=vsu_event' );
 	add_submenu_page( 'vsu-rosters', __( 'Volunteer hours', 'volunteer-signup' ), __( 'Volunteer hours', 'volunteer-signup' ), VSU_CAP_MANAGE, 'vsu-volunteers', 'vsu_volunteers_page' );
 	add_submenu_page( 'vsu-rosters', __( 'Email blast', 'volunteer-signup' ), __( 'Email blast', 'volunteer-signup' ), VSU_CAP_MANAGE, 'vsu-blast', 'vsu_blast_page' );
 	add_submenu_page( 'vsu-rosters', __( 'Volunteer settings', 'volunteer-signup' ), __( 'Settings', 'volunteer-signup' ), VSU_CAP_MANAGE, 'vsu-settings', 'vsu_settings_page' );
@@ -78,7 +78,7 @@ add_action( 'admin_notices', function () {
 		echo '<div class="notice notice-warning"><p>' . wp_kses_post(
 			sprintf(
 				/* translators: %s: settings link */
-				__( 'Automatic release is on, but no release date is set, so new events won\'t show on the signup page. Set "Next release" in <a href="%s">Volunteer settings</a>.', 'volunteer-signup' ),
+				__( 'Automatic release is on, but no release date is set, so new events won\'t show on the sign up page. Set "Next release" in <a href="%s">Volunteer settings</a>.', 'volunteer-signup' ),
 				esc_url( admin_url( 'admin.php?page=vsu-settings' ) )
 			)
 		) . '</p></div>';
@@ -97,7 +97,7 @@ add_filter( 'manage_vsu_event_posts_columns', function ( $cols ) {
 		if ( 'title' === $k ) {
 			$new['vsu_date']    = __( 'Event date', 'volunteer-signup' );
 			$new['vsu_filled']  = __( 'Filled', 'volunteer-signup' );
-			$new['vsu_release'] = __( 'Signup page', 'volunteer-signup' );
+			$new['vsu_release'] = __( 'Sign up page', 'volunteer-signup' );
 		}
 	}
 	return $new;

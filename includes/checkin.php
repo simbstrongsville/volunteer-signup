@@ -211,7 +211,7 @@ add_action( 'wp_ajax_vsu_ci_toggle', function () {
 	vsu_ci_guard();
 	$signup = vsu_get_signup( absint( $_POST['signup'] ?? 0 ) );
 	if ( ! $signup || 'cancelled' === $signup->status ) {
-		wp_send_json_error( array( 'message' => __( 'That signup was cancelled or removed.', 'volunteer-signup' ) ), 404 );
+		wp_send_json_error( array( 'message' => __( 'That sign up was cancelled or removed.', 'volunteer-signup' ) ), 404 );
 	}
 	$on = ! empty( $_POST['on'] );
 	if ( $on && ! $signup->checked_in_at ) {

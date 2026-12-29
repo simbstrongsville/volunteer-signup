@@ -22,6 +22,13 @@ website (the same site that runs the `concession-menu-board` plugin). It:
 - gives a **roster** per event with a timestamped **check-in**, and
   **hours / no-show history** per volunteer with CSV export.
 
+## Wording (0.7.5, Bob's request)
+
+- Text people see says **"sign up" / "sign ups"** (two words) everywhere,
+  plugin name "Volunteer Sign Up". Code names (`vsu_signup*`, the
+  `[volunteer_signups]` shortcode, folder, zip, repo, options) stay as they are.
+  New readme sections are `== Volunteer Sign Up (x.y.z) ==`.
+
 ## Working rules (from Bob, the owner)
 
 - Bob is the only developer. **Commit and push straight to `main`. No pull

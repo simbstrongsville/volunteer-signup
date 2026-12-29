@@ -59,11 +59,11 @@ function vsu_register_types() {
 		'vsu_event',
 		array(
 			'labels'            => array(
-				'name'          => __( 'Signup groups', 'volunteer-signup' ),
-				'singular_name' => __( 'Signup group', 'volunteer-signup' ),
-				'menu_name'     => __( 'Signup groups', 'volunteer-signup' ),
-				'add_new_item'  => __( 'Add signup group', 'volunteer-signup' ),
-				'edit_item'     => __( 'Edit signup group', 'volunteer-signup' ),
+				'name'          => __( 'Sign up groups', 'volunteer-signup' ),
+				'singular_name' => __( 'Sign up group', 'volunteer-signup' ),
+				'menu_name'     => __( 'Sign up groups', 'volunteer-signup' ),
+				'add_new_item'  => __( 'Add sign up group', 'volunteer-signup' ),
+				'edit_item'     => __( 'Edit sign up group', 'volunteer-signup' ),
 				'search_items'  => __( 'Search groups', 'volunteer-signup' ),
 				'not_found'     => __( 'No groups yet.', 'volunteer-signup' ),
 			),
@@ -138,7 +138,7 @@ function vsu_event_state( $event_id ) {
 		return array( 'state' => 'held', 'label' => __( 'Held back (not shown)', 'volunteer-signup' ) );
 	}
 	if ( vsu_event_released_at( $event_id ) ) {
-		return array( 'state' => 'live', 'label' => __( 'Showing on the signup page', 'volunteer-signup' ) );
+		return array( 'state' => 'live', 'label' => __( 'Showing on the sign up page', 'volunteer-signup' ) );
 	}
 	$when = vsu_release_date_for( $date );
 	if ( $when ) {

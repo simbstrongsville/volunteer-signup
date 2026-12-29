@@ -16,7 +16,7 @@ add_action( 'vsu_group_add_form_fields', function () {
 	echo '<div class="form-field"><label for="vsu_from_email">' . esc_html__( 'Sender email', 'volunteer-signup' ) . '</label>'
 		. '<input type="email" name="vsu_from_email" id="vsu_from_email" maxlength="190">'
 		. '<p>' . esc_html( vsu_group_email_help() ) . '</p></div>';
-	echo '<div class="form-field"><label for="vsu_signup_url">' . esc_html__( 'Signup page link', 'volunteer-signup' ) . '</label>'
+	echo '<div class="form-field"><label for="vsu_signup_url">' . esc_html__( 'Sign up page link', 'volunteer-signup' ) . '</label>'
 		. '<input type="url" name="vsu_signup_url" id="vsu_signup_url" maxlength="300" placeholder="https://">'
 		. '<p>' . esc_html( vsu_group_url_help() ) . '</p></div>';
 } );
@@ -30,13 +30,13 @@ add_action( 'vsu_group_edit_form_fields', function ( $term ) {
 	echo '<tr class="form-field"><th scope="row"><label for="vsu_from_email">' . esc_html__( 'Sender email', 'volunteer-signup' ) . '</label></th><td>'
 		. '<input type="email" name="vsu_from_email" id="vsu_from_email" maxlength="190" value="' . esc_attr( $email ) . '">'
 		. '<p class="description">' . esc_html( vsu_group_email_help() ) . '</p></td></tr>';
-	echo '<tr class="form-field"><th scope="row"><label for="vsu_signup_url">' . esc_html__( 'Signup page link', 'volunteer-signup' ) . '</label></th><td>'
+	echo '<tr class="form-field"><th scope="row"><label for="vsu_signup_url">' . esc_html__( 'Sign up page link', 'volunteer-signup' ) . '</label></th><td>'
 		. '<input type="url" name="vsu_signup_url" id="vsu_signup_url" maxlength="300" placeholder="https://" value="' . esc_attr( get_term_meta( $term->term_id, 'vsu_signup_url', true ) ) . '">'
 		. '<p class="description">' . esc_html( vsu_group_url_help() ) . '</p></td></tr>';
 } );
 
 function vsu_group_url_help() {
-	return __( 'The page with this group\'s signups (the page with its [volunteer_signups] shortcode). The "Sign up to volunteer" button in this group\'s email blasts opens it. Leave blank to use the signup page in Settings.', 'volunteer-signup' );
+	return __( 'The page with this group\'s sign ups (the page with its [volunteer_signups] shortcode). The "Sign up to volunteer" button in this group\'s email blasts opens it. Leave blank to use the sign up page in Settings.', 'volunteer-signup' );
 }
 
 function vsu_group_email_help() {
@@ -63,7 +63,7 @@ add_filter( 'manage_edit-vsu_group_columns', function ( $cols ) {
 	$out = array();
 	foreach ( $cols as $k => $v ) {
 		if ( 'posts' === $k ) {
-			$out['vsu_sender'] = __( 'Emails come from / signup page', 'volunteer-signup' );
+			$out['vsu_sender'] = __( 'Emails come from / sign up page', 'volunteer-signup' );
 		}
 		$out[ $k ] = $v;
 	}
