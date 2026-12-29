@@ -125,3 +125,4 @@ html.vsu-modal-on, html.vsu-modal-on body { overflow: hidden; }
 .vsu .vsu-change-box input[type=email] { flex: 1 1 14em; max-width: 22em; padding: .4em; font-size: 1em; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; }
 .vsu .vsu-change-help { flex: 1 1 100%; text-align: center; }
 .vsu .vsu-change-form { display: none; }
+.vsu .vsu-steps .vsu-u { text-decoration: underline !important; text-decoration-style: solid !important; text-decoration-thickness: 2px !important; text-underline-offset: 2px; border: 0; } /* Some themes make <u> dotted. */

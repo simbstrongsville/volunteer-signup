@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.8.3
+Stable tag: 0.8.4
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.8.4 =
+* Sign up pop-up: "not final" is underlined in step 2.
 
 = 0.8.3 =
 * Sign up pop-up: step 2 ends "Your spots are not final until you confirm with the email link."
@@ -192,3 +195,6 @@ In the Sign up pop-up, step 1 now reads "Tap Sign up, and we will email you a li
 
 == Volunteer Sign Up (0.8.3) ==
 In the Sign up pop-up, step 2 now ends "Your spots are not final until you confirm with the email link."
+
+== Volunteer Sign Up (0.8.4) ==
+In the Sign up pop-up, the words "not final" in step 2 are underlined.
