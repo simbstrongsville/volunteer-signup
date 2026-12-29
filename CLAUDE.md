@@ -215,7 +215,8 @@ bin/build-zip.sh
   sign up now (Bob was told).
 - 0.8.1 (Bob picked B): above the button, `ol.vsu-steps` (amber-edged box,
   numbered circles, normal text size): "Tap Sign up, and we'll email you one
-  link." / "**Click the link to confirm.** Your spots are final once you do."
+  link." / "**Check your email and click the link to confirm.** Your spots are
+  final once you do." (0.8.2 wording; step 1 "Tap Sign up, and we will email you a link.")
   The names note sits as small text under the Note box.
 - The 0.4.0 notes below about the tick boxes and bottom bar are history.
 

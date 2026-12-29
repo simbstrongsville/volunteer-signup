@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.8.1
+Stable tag: 0.8.2
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.8.2 =
+* Sign up pop-up: steps now say "Tap Sign up, and we will email you a link." and "Check your email and click the link to confirm."
 
 = 0.8.1 =
 * Sign up pop-up: the "confirm by email" message is now two numbered steps in a highlighted box above the button.
@@ -180,3 +183,6 @@ People now sign up for one event at a time.
 
 == Volunteer Sign Up (0.8.1) ==
 In the Sign up pop-up, the confirm message is easier to see: two numbered steps in a yellow box just above the green button (1. Tap Sign up, and we'll email you one link. 2. Click the link to confirm. Your spots are final once you do.). "Your name and note will show on this page." now sits right under the Note box.
+
+== Volunteer Sign Up (0.8.2) ==
+In the Sign up pop-up, step 1 now reads "Tap Sign up, and we will email you a link." and step 2 "Check your email and click the link to confirm." (in bold).
