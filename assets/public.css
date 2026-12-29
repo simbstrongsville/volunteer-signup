@@ -96,7 +96,6 @@ body.vsu-page { margin: 0; background: #f3f4f6; color: #1f2937; font: 17px/1.5 -
 .vsu .vsu-people li:not(:last-child)::after { content: ", "; }
 .vsu-multi .vsu-people, .vsu-multi .vsu-change { padding-left: 2.47em; } /* Line up with the shift names, past the tick boxes. */
 .vsu-person-x { font-weight: bold; }
-.vsu-person-note { font-style: italic; }
 
 /* "Need to change your signup?" text link under each event (0.7.0). */
 .vsu .vsu-change { margin: 0 0 .45em; font-size: .8em; }

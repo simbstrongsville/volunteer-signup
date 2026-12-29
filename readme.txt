@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.7.2
+Stable tag: 0.7.3
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.7.3 =
+* Volunteer notes show as plain text (no quotes or italics) on the roster, phone check-in and signup page.
 
 = 0.7.2 =
 * Rosters: one "Add a volunteer" form per event (several shifts, spots per shift, a note), and "Edit spots / note" on each signup.
@@ -139,3 +142,6 @@ Rosters (Volunteers > Rosters & check-in, open an event):
 - One "Add a volunteer" form at the bottom (the "+ Add a volunteer" button jumps there). Type the name, email, phone and a note once, tick one or more shifts, and pick the spots for each ticked shift. "Check them in" only checks people in for ticked shifts that have already started, so adding someone ahead of time never checks them in.
 - Every signup has "Edit spots / note" under the name to change the number of spots or the note later.
 Staff can add people to a full shift on purpose; the public form can't.
+
+== Volunteer Signup (0.7.3) ==
+A volunteer's note now shows as plain text, without quote marks or slanted letters, on the roster, the phone check-in page and the signup page.

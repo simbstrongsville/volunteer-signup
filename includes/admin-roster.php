@@ -209,7 +209,7 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 	$sp = vsu_signup_spots( $s );
 	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $sp > 1 ? ' <span class="vsu-x">×' . (int) $sp . '</span>' : '' ) . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
 		. ( 'admin' === $s->source ? ' <span class="description">(' . esc_html__( 'added by staff', 'volunteer-signup' ) . ')</span>' : '' )
-		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">“' . esc_html( $s->comment ) . '”</span>' : '' );
+		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">' . esc_html( $s->comment ) . '</span>' : '' );
 	if ( $manage ) { // Change spots and note (0.7.2).
 		$max = max( (int) vsu_setting( 'max_spots' ), $sp, 1 );
 		echo '<details class="vsu-edit vsu-noprint"><summary>' . esc_html__( 'Edit spots / note', 'volunteer-signup' ) . '</summary><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';

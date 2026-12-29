@@ -47,7 +47,7 @@
 }
 .vsu-promo { background: #fff; border-left: 4px solid #2271b1; padding: 4px 14px; margin: 12px 0 16px; }
 .vsu-x { color: #2271b1; font-weight: 700; }
-.vsu-comment { color: #50575e; font-style: italic; }
+.vsu-comment { color: #50575e; }
 /* Roster "Add a volunteer" (one form per event, 0.7.2). */
 .vsu-add-fields { display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .vsu-add-fields label { display: flex; flex-direction: column; font-weight: 600; gap: 2px; }

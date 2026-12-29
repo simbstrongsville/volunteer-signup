@@ -98,7 +98,7 @@
 		var nm = el('span', 'ci-name', p.name);
 		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' ×' + p.spots)); }
 		who.appendChild(nm);
-		if (p.comment) { who.appendChild(el('span', 'ci-comment', '“' + p.comment + '”')); }
+		if (p.comment) { who.appendChild(el('span', 'ci-comment', p.comment)); }
 		var sub = p.checked ? p.at : (sh.over ? t.noshow : t.tapin);
 		if (!p.confirmed && !p.checked) { sub += ' · ' + t.unconf; }
 		who.appendChild(el('span', 'ci-sub' + (!p.checked && sh.over ? ' ci-late' : ''), sub));
