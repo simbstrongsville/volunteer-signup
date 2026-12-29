@@ -94,15 +94,17 @@ body.vsu-page { margin: 0; background: #f3f4f6; color: #1f2937; font: 17px/1.5 -
 .vsu .vsu-people { list-style: none; margin: -.25em 0 0; padding: 0 0 .45em; font-size: .8em; line-height: 1.35; opacity: .8; }
 .vsu .vsu-people li { display: inline; margin: 0; padding: 0; }
 .vsu .vsu-people li:not(:last-child)::after { content: ", "; }
-.vsu-multi .vsu-people, .vsu-multi .vsu-change { padding-left: 2.47em; } /* Line up with the shift names, past the tick boxes. */
+.vsu-multi .vsu-people { padding-left: 2.47em; } /* Line up with the shift names, past the tick boxes. */
 .vsu-person-x { font-weight: bold; }
 
 /* "Need to change your signup?" text link under each event (0.7.0). */
-.vsu .vsu-change { margin: 0 0 .45em; font-size: .8em; }
+/* Footer strip across the whole event card (0.7.4), so it reads as for the event, not the last shift.
+ * Font is .8em, so the event's .9em / .3em padding becomes 1.125em / .375em here. */
+.vsu .vsu-change { margin: .5em -1.125em -.375em; padding: 9px 1em; font-size: .8em; text-align: center; background: rgba(0,0,0,.035); border-top: 1px solid rgba(0,0,0,.1); border-radius: 0 0 8px 8px; }
 .vsu .vsu-change > summary { display: inline; cursor: pointer; list-style: none; color: var(--vsu-accent); text-decoration: underline; }
 .vsu .vsu-change > summary::-webkit-details-marker { display: none; }
-.vsu .vsu-change-box { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .5em; margin-top: .4em; }
+.vsu .vsu-change-box { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4em .5em; margin-top: .4em; }
 .vsu .vsu-change-box label { font-weight: bold; }
 .vsu .vsu-change-box input[type=email] { flex: 1 1 14em; max-width: 22em; padding: .4em; font-size: 1em; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; }
-.vsu .vsu-change-help { flex: 1 1 100%; }
+.vsu .vsu-change-help { flex: 1 1 100%; text-align: center; }
 .vsu .vsu-change-form { display: none; }

@@ -208,7 +208,9 @@ bin/build-zip.sh
   (never reveal who signed up), IP rate limit, and one email per address
   per 10 min. Inputs use `form=""` and the `<form>`s print after the list
   (`vsu_change_forms_html()`) because forms can't nest inside the
-  several-shifts form.
+  several-shifts form. 0.7.4 (Bob picked it from sketches): the link sits
+  centered in a slim shaded footer strip across the whole event card
+  (negative margins in public.css), not lined up with the names.
 - Cancel/switch notices (`vsu_notify_coordinator()`) go to the event's
   group Sender email (`vsu_event_group_email()`) only; Bob had the
   `notify_email` setting removed (no group email = no notice).
