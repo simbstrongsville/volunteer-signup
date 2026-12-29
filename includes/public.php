@@ -101,7 +101,7 @@ function vsu_flash_message() {
 	return '<div class="vsu-msg vsu-msg-' . esc_attr( $msgs[ $code ][0] ) . '" role="status" id="vsu-msg">' . esc_html( $text ) . '</div>';
 }
 
-function vsu_render_event( $event_id, $show_description = true, $render_shift = 'vsu_render_shift' ) {
+function vsu_render_event( $event_id, $show_description = true, $render_shift = 'vsu_render_shift', $footer = 'vsu_change_link_html' ) {
 	$event  = get_post( $event_id );
 	$shifts = vsu_event_shifts( $event_id );
 	$loc    = vsu_event_location( $event_id );
@@ -121,7 +121,7 @@ function vsu_render_event( $event_id, $show_description = true, $render_shift = 
 	foreach ( $shifts as $shift ) {
 		$out .= call_user_func( $render_shift, $shift );
 	}
-	return $out . '</ul>' . vsu_change_link_html( $event_id ) . '</section>';
+	return $out . '</ul>' . call_user_func( $footer, $event_id ) . '</section>';
 }
 
 /** "5:00 – 7:00 PM", or "11:00 AM – 1:00 PM" across noon. */
@@ -194,8 +194,7 @@ function vsu_shift_people_html( $shift ) {
  */
 function vsu_change_link_html( $event_id ) {
 	// Hidden until the event has someone signed up (confirmed, or still waiting to confirm), Bob 0.7.6.
-	global $wpdb;
-	if ( ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . vsu_table( 'signups' ) . " WHERE event_id = %d AND status IN ('confirmed','pending')", $event_id ) ) ) {
+	if ( ! vsu_event_has_signups( $event_id ) ) {
 		return '';
 	}
 	$f = 'vsu-chg-' . (int) $event_id;
@@ -206,6 +205,12 @@ function vsu_change_link_html( $event_id ) {
 		. '<input type="text" name="website" form="' . $f . '" class="vsu-hp" tabindex="-1" autocomplete="off" aria-hidden="true">'
 		. ' <button type="submit" form="' . $f . '" class="vsu-button vsu-button-sm">' . esc_html__( 'Email me my links', 'volunteer-signup' ) . '</button>'
 		. '<span class="vsu-small vsu-change-help">' . esc_html__( 'We\'ll email you a link for each shift you\'re signed up for, to cancel or switch.', 'volunteer-signup' ) . '</span></div></details>';
+}
+
+/** Someone is signed up (confirmed, or still waiting to confirm) for this event. */
+function vsu_event_has_signups( $event_id ) {
+	global $wpdb;
+	return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . vsu_table( 'signups' ) . " WHERE event_id = %d AND status IN ('confirmed','pending')", $event_id ) );
 }
 
 function vsu_change_forms_html() {
@@ -300,7 +305,7 @@ function vsu_send_links_email( $email ) {
 
 /** Small note on the forms when names show on the page. */
 function vsu_public_names_note() {
-	return vsu_setting( 'show_names' ) ? ' ' . __( 'Your name and comment will show on this page.', 'volunteer-signup' ) : '';
+	return vsu_setting( 'show_names' ) ? ' ' . __( 'Your name and note will show on this page.', 'volunteer-signup' ) : '';
 }
 
 function vsu_render_form( $shift ) {
@@ -328,7 +333,7 @@ function vsu_render_form( $shift ) {
 		$out .= '<label for="vsu-phone-' . $id . '"><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></label>';
 	}
 	if ( vsu_setting( 'ask_comment' ) ) {
-		$out .= '<label for="vsu-comment-' . $id . '" class="vsu-f-comment"><span>' . esc_html__( 'Comment (optional)', 'volunteer-signup' ) . '</span><input type="text" id="vsu-comment-' . $id . '" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
+		$out .= '<label for="vsu-comment-' . $id . '" class="vsu-f-comment"><span>' . esc_html__( 'Note (optional)', 'volunteer-signup' ) . '</span><input type="text" id="vsu-comment-' . $id . '" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
 	}
 	$out .= '<button type="submit" class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button>';
 	$out .= '</div>';

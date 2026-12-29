@@ -94,30 +94,32 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await p.waitForSelector('.vsu-msg-ok');
   ok((await p.textContent('.vsu-msg')).includes('If that email address has any upcoming sign ups'), 'change link: same answer whether or not there are signups');
 
-  // Several shifts at once (Settings switch, on by default).
+  // Several shifts at once (Settings switch, on by default): 0.8.0 "Sign up" button + pop-up per event.
   multi(true);
   await p.goto(PAGE);
-  ok(await p.locator('#vsu-multi input.vsu-tick').count() >= 3, 'several-shifts list has a tick box per open shift');
-  ok(await p.locator('#vsu-bar').isHidden() && await p.locator('#vsu-multi-form').isHidden(), 'bar and form hidden until something is ticked');
+  ok(await p.locator('.vsu-multi input.vsu-tick:visible').count() === 0, 'no tick boxes in the shift list');
+  ok(await p.locator('.vsu-foot .vsu-button-go').count() === 2, 'each event footer has a green Sign up button');
+  ok(await p.locator('.vsu-foot .vsu-button-grey').count() === 1, '"Change or Remove Sign Up" only on the event with sign ups');
+  const fb = await p.locator('.vsu-foot').first().locator('.vsu-button').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  ok(fb.length === 2 && Math.abs(fb[0] - fb[1]) < 2, 'both footer buttons fit on one line on a phone');
   await p.screenshot({ path: SHOTS + '/multi-page-phone.png', fullPage: true });
-  const picks = p.locator('.vsu-shift-pickable');
+  await p.locator('.vsu-foot .vsu-button-go').first().click();
+  const mod = p.locator('.vsu-modal.vsu-open');
+  ok(await mod.count() === 1 && await mod.isVisible(), 'Sign up opens the pop-up');
+  await p.keyboard.press('Escape');
+  ok(await p.locator('.vsu-modal.vsu-open').count() === 0, 'Esc closes it');
+  await p.locator('.vsu-foot .vsu-button-go').first().click();
+  const picks = mod.locator('.vsu-shift-pickable');
   await picks.nth(0).locator('input.vsu-tick').check();
   await picks.nth(2).locator('input.vsu-tick').check();
   await picks.nth(2).locator('select').selectOption('2');
-  await p.evaluate(() => window.scrollTo(0, 0)); // The bar hides while the form is on screen.
-  await p.waitForTimeout(400);
-  ok(await p.locator('#vsu-bar').isVisible() && (await p.textContent('#vsu-bar-text')) === '2 shifts · 3 spots', 'bottom bar shows "2 shifts · 3 spots"');
-  await p.screenshot({ path: SHOTS + '/multi-ticked-phone.png' });
-  await p.click('#vsu-bar-go');
-  await p.waitForTimeout(900);
-  ok(await p.locator('#vsu-multi-form').isVisible(), 'Continue scrolls to the form');
-  await p.fill('#vsu-m-name', 'Jordan Lee');
-  await p.fill('#vsu-m-email', 'jordan@example.com');
-  await p.fill('#vsu-m-comment', 'Can bring a cooler');
-  ok((await p.textContent('#vsu-multi-submit')) === 'Sign up for 2 shifts', 'button says "Sign up for 2 shifts"');
+  await mod.locator('input[name=name]').fill('Jordan Lee');
+  await mod.locator('input[name=email]').fill('jordan@example.com');
+  await mod.locator('input[name=comment]').fill('Can bring a cooler');
+  ok((await mod.locator('.vsu-su-submit').textContent()) === 'Sign up for 2 shifts', 'button says "Sign up for 2 shifts"');
   await p.waitForTimeout(1500);
   await p.screenshot({ path: SHOTS + '/multi-form-phone.png' });
-  await p.click('#vsu-multi-submit');
+  await mod.locator('.vsu-su-submit').click();
   await p.waitForSelector('.vsu-msg-ok');
   m = mails().filter(x => x.to === 'jordan@example.com');
   ok(m.length === 1 && (m[0].message.match(/border:1px solid #e5e7eb/g) || []).length === 2, 'one "please confirm" email listing both shifts');

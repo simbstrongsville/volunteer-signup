@@ -198,6 +198,23 @@ bin/build-zip.sh
   `$GLOBALS['vsu_batch_confirming']` and sending one combined email with
   per-shift calendar and manage links. After that, everything is per signup.
 
+## Sign up button + pop-up (0.8.0, Bob's request, replaces the tick list)
+
+- With `multi_shift` on, the list has no controls (`vsu_render_shift_plain()`).
+  Each event card's shaded footer (`vsu_event_footer_html()`, `.vsu-foot`)
+  has a green "Sign up" (`.vsu-button-go`, left) and, when
+  `vsu_event_has_signups()`, a grey "Change or Remove Sign Up"
+  (`.vsu-button-grey`, right). Both fit one line at 390 wide; keep it so.
+  No open shifts: "All spots filled" (or "Sign ups are closed").
+- Each opens a pop-up `div.vsu-modal` (`#vsu-su-<event>` / `#vsu-chg-<event>`),
+  printed after the list: Sign up = that event's open shifts (tick + spots,
+  single shift pre-ticked) + fields, posts to `vsu_signup_multi`; Change =
+  email box, posts to `vsu_resend_links`. No JS: the buttons are #links and
+  CSS `:target` shows it; public.js adds Esc/backdrop close, focus, scroll
+  lock, "Sign up for N shifts" and a check before sending. One event per
+  sign up now (Bob was told).
+- The 0.4.0 notes below about the tick boxes and bottom bar are history.
+
 ## Names on the signup page (0.6.0, Bob's request)
 
 - `vsu_shift_people_html()` (public.php) lists confirmed signups under each

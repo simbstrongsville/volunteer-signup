@@ -1,84 +1,101 @@
-/* Volunteer Signup: "several shifts at once" form (includes/multi.php).
-   Shows the spots picker for ticked shifts, the details form once something
-   is ticked, and a bar at the bottom of the screen with a Continue button.
-   Plain ES5; the form works without it too. */
+/* Volunteer Sign Up: the "Sign up" and "Change or Remove Sign Up" pop-ups
+   (includes/multi.php). Without this file the buttons are #links and CSS
+   :target shows the pop-up; this adds Esc / backdrop close, focus, scroll
+   lock, the "Sign up for 2 shifts" button text and a quick check before
+   sending. Plain ES5. */
 (function () {
 	'use strict';
-	var form = document.getElementById('vsu-multi');
-	if (!form) { return; }
-	var box = document.getElementById('vsu-multi-form');
-	var bar = document.getElementById('vsu-bar');
-	var barText = document.getElementById('vsu-bar-text');
-	var summary = document.getElementById('vsu-multi-summary');
-	var submit = document.getElementById('vsu-multi-submit');
-	var err = document.getElementById('vsu-multi-err');
-	var boxVisible = false;
+	var root = document.documentElement;
+	var open = null, opener = null;
 
-	form.className += ' vsu-js';
+	function hasClass(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') > -1; }
+	function setClass(el, c, on) {
+		el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, '') + (on ? ' ' + c : '');
+	}
 
-	function picked() {
-		var out = [], ticks = form.querySelectorAll('input.vsu-tick');
+	function show(id, from) {
+		var m = document.getElementById(id);
+		if (!m || !hasClass(m, 'vsu-modal')) { return; }
+		if (open) { hide(true); }
+		setClass(m, 'vsu-open', true);
+		setClass(root, 'vsu-modal-on', true);
+		open = m;
+		opener = from || null;
+		var form = m.querySelector('form');
+		if (form) { update(form); }
+		var first = m.querySelector('.vsu-tick:not(:checked), input[name=name], input[type=email]');
+		if (first) { setTimeout(function () { first.focus(); }, 30); }
+	}
+
+	function hide(quiet) {
+		if (!open) { return; }
+		setClass(open, 'vsu-open', false);
+		setClass(root, 'vsu-modal-on', false);
+		if (location.hash === '#' + open.id && window.history && history.replaceState) {
+			history.replaceState(null, '', location.pathname + location.search);
+		}
+		open = null;
+		if (opener && !quiet) { opener.focus(); }
+	}
+
+	function picked(form) {
+		var out = 0, ticks = form.querySelectorAll('input.vsu-tick');
 		for (var i = 0; i < ticks.length; i++) {
-			if (!ticks[i].checked) { continue; }
-			var li = ticks[i].closest('.vsu-shift');
-			var sel = li.querySelector('select');
-			out.push({ li: li, name: li.getAttribute('data-name'), spots: sel ? parseInt(sel.value, 10) : 1 });
+			setClass(ticks[i].closest('.vsu-shift'), 'vsu-picked', ticks[i].checked);
+			if (ticks[i].checked) { out++; }
 		}
 		return out;
 	}
 
-	function words(p) {
-		var spots = 0;
-		for (var i = 0; i < p.length; i++) { spots += p[i].spots; }
-		var s = p.length + (p.length === 1 ? ' shift' : ' shifts');
-		if (spots !== p.length) { s += ' · ' + spots + ' spots'; }
-		return s;
+	function update(form) {
+		var err = form.querySelector('.vsu-multi-err');
+		if (err) { err.textContent = ''; }
+		var btn = form.querySelector('.vsu-su-submit');
+		if (!btn) { return; }
+		var n = picked(form);
+		btn.textContent = n > 1 ? 'Sign up for ' + n + ' shifts' : 'Sign up';
 	}
 
-	function update() {
-		var p = picked();
-		var lis = form.querySelectorAll('.vsu-shift-pickable');
-		for (var i = 0; i < lis.length; i++) {
-			var on = lis[i].querySelector('input.vsu-tick').checked;
-			lis[i].className = lis[i].className.replace(/\s*vsu-picked/g, '') + (on ? ' vsu-picked' : '');
-		}
-		box.className = box.className.replace(/\s*vsu-open/g, '') + (p.length ? ' vsu-open' : '');
-		if (p.length) {
-			var names = [];
-			for (var j = 0; j < p.length; j++) { names.push(p[j].name + (p[j].spots > 1 ? ' ×' + p[j].spots : '')); }
-			summary.textContent = 'Signing up for: ' + names.join(', ');
-			submit.textContent = p.length === 1 ? 'Sign up' : 'Sign up for ' + p.length + ' shifts';
-			barText.textContent = words(p);
-		}
-		bar.hidden = !p.length || boxVisible;
-		err.textContent = '';
-	}
-
-	form.addEventListener('change', update);
-	document.getElementById('vsu-bar-go').addEventListener('click', function () {
-		box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-		var name = document.getElementById('vsu-m-name');
-		setTimeout(function () { name.focus({ preventScroll: true }); }, 400);
-	});
-	form.addEventListener('submit', function (e) {
-		if (!picked().length) {
+	document.addEventListener('click', function (e) {
+		var t = e.target;
+		var a = t.closest ? t.closest('[data-vsu-open]') : null;
+		if (a) {
 			e.preventDefault();
-			err.textContent = 'Tick at least one shift first.';
+			show(a.getAttribute('data-vsu-open'), a);
 			return;
 		}
-		var name = document.getElementById('vsu-m-name'), email = document.getElementById('vsu-m-email');
-		if (!name.value.replace(/\s/g, '') || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)) {
+		if (open && (t === open || (t.closest && t.closest('[data-vsu-close]')))) {
 			e.preventDefault();
-			err.textContent = 'Please enter your name and a valid email address.';
-			(name.value ? email : name).focus();
+			hide();
+		}
+	});
+	document.addEventListener('keydown', function (e) {
+		if (open && (e.key === 'Escape' || e.keyCode === 27)) { hide(); }
+	});
+	document.addEventListener('change', function (e) {
+		var form = e.target.closest ? e.target.closest('.vsu-su-form') : null;
+		if (form) { update(form); }
+	});
+	document.addEventListener('submit', function (e) {
+		var form = e.target;
+		if (!hasClass(form, 'vsu-modal-form')) { return; }
+		var err = form.querySelector('.vsu-multi-err');
+		var name = form.querySelector('input[name=name]'), email = form.querySelector('input[type=email]');
+		var msg = '', focus = null;
+		if (hasClass(form, 'vsu-su-form') && !picked(form)) {
+			msg = 'Tick at least one shift first.';
+		} else if (name && !name.value.replace(/\s/g, '')) {
+			msg = 'Please enter your name and a valid email address.'; focus = name;
+		} else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)) {
+			msg = name ? 'Please enter your name and a valid email address.' : 'Please enter a valid email address.'; focus = email;
+		}
+		if (msg) {
+			e.preventDefault();
+			err.textContent = msg;
+			if (focus) { focus.focus(); }
 		}
 	});
 
-	if ('IntersectionObserver' in window) {
-		new IntersectionObserver(function (entries) {
-			boxVisible = entries[0].isIntersecting;
-			update();
-		}).observe(box);
-	}
-	update();
+	// Came here through a #vsu-su-… / #vsu-chg-… link: open it the JS way.
+	if (/^#vsu-(su|chg)-\d+$/.test(location.hash)) { show(location.hash.slice(1)); }
 })();

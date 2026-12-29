@@ -351,7 +351,8 @@ t_ok( vsu_send_links_email( 'multi@example.com' ) && count( $vsu_mails ) === $n0
 $lm = end( $vsu_mails );
 t_ok( 2 === substr_count( $lm['message'], 'vsu=manage' ) && 'Your volunteer sign ups' === $lm['subject'], 'links email has a cancel/switch link per upcoming shift' );
 t_ok( false === vsu_send_links_email( 'nobody@example.com' ) && count( $vsu_mails ) === $n0 + 1, 'nothing sent to an address with no signups' );
-t_ok( false !== strpos( do_shortcode( '[volunteer_signups]' ), 'Need to change your sign up?' ), 'signup page has the "Need to change your signup?" link' );
+$page_html = do_shortcode( '[volunteer_signups]' );
+t_ok( false !== strpos( $page_html, 'Change or Remove Sign Up' ) && false !== strpos( $page_html, 'vsu-button-go' ), 'sign up page has the Sign up and "Change or Remove Sign Up" buttons' );
 $empty_ev = wp_insert_post( array( 'post_type' => 'vsu_event', 'post_status' => 'publish', 'post_title' => 'No sign ups yet' ) );
 t_ok( '' === vsu_change_link_html( $empty_ev ), 'no "Need to change" strip for an event with no sign ups' );
 wp_delete_post( $empty_ev, true );

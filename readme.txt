@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.7.6
+Stable tag: 0.8.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.8.0 =
+* Sign up page: no more tick boxes. Each event has a green "Sign up" button that opens a pop-up to pick shifts and enter details, and a grey "Change or Remove Sign Up" button once people have signed up.
 
 = 0.7.6 =
 * "Need to change your sign up?" only shows on events that have someone signed up.
@@ -163,3 +166,11 @@ Every screen and email now says "sign up" (two words) instead of "signup": the s
 
 == Volunteer Sign Up (0.7.6) ==
 The "Need to change your sign up?" strip only shows on an event once someone has signed up for it (including people who haven't clicked their confirm email yet).
+
+== Volunteer Sign Up (0.8.0) ==
+New sign up page layout (when Settings > "Several shifts at once" is on, which it is by default):
+- The list of shifts is just the shifts, spots left and who's signed up. No tick boxes and no bar at the bottom of the screen.
+- At the bottom of each event there's a green "Sign up" button. It opens a pop-up for that event: tick one or more shifts, pick the spots, and type your name, email, phone and note once. The button says how many shifts you picked ("Sign up for 2 shifts").
+- Once anyone has signed up for the event, a grey "Change or Remove Sign Up" button shows on the right. It opens a pop-up where people type their email and get their change / cancel links.
+- An event with no open shifts shows "All spots filled" instead of the Sign up button.
+People now sign up for one event at a time.

@@ -3,11 +3,9 @@
  * Several shifts in one go (0.4.0, trial at Bob's request; switch:
  * Settings > "Several shifts at once", setting multi_shift).
  *
- * With it on, the shortcode renders one <form> around the whole list: each
- * open shift row has a checkbox (and a spots picker once ticked), one set of
- * fields (name, email, phone, comment) sits below the list, and a slim bar
- * stuck to the bottom of the screen shows "2 shifts · 3 spots [Continue]".
- * No popup. Without JavaScript the form still works (everything visible).
+ * With it on (0.8.0), each event has a "Sign up" button that opens a pop-up
+ * for that event: tick its shifts, pick spots, enter the details once.
+ * (0.4.0-0.7.x had tick boxes on the page and a bar at the bottom instead.)
  *
  * Sending it creates one pending signup per shift, all sharing a batch id,
  * and sends ONE "please confirm" email. Its link confirms the whole batch
@@ -36,73 +34,147 @@ function vsu_batch_signups( $signup ) {
 	return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . vsu_table( 'signups' ) . ' WHERE batch = %s ORDER BY id ASC', $signup->batch ) );
 }
 
-/* ---------- Rendering ---------- */
+/* ---------- Rendering (0.8.0: "Sign up" button + pop-up per event) ---------- */
 
+/*
+ * Bob's 0.8.0 layout: the shift list has no tick boxes. Each event's shaded
+ * footer has a green "Sign up" button (left) and, once the event has sign
+ * ups, a grey "Change or Remove Sign Up" button (right). Each opens a
+ * pop-up for that one event: Sign up = that event's open shifts with tick
+ * boxes and spots, then name / email / phone / note; Change = the email box
+ * that sends the person their links (vsu_handle_resend_links).
+ *
+ * The pop-ups are plain <div>s printed after the list. Without JavaScript
+ * the buttons are #links and CSS :target shows the pop-up; public.js adds
+ * Esc / backdrop close, focus and the "Sign up for 2 shifts" button text.
+ */
 function vsu_render_events_multi( $events, $show_description ) {
 	wp_enqueue_script( 'vsu-public', VSU_URL . 'assets/public.js', array(), VSU_VERSION, true );
-	$return = get_permalink() ? get_permalink() : home_url( add_query_arg( array() ) );
-	$ts     = time();
-	$out    = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-multi" id="vsu-multi" novalidate>';
-	$out   .= '<input type="hidden" name="action" value="vsu_signup_multi">';
-	$out   .= '<input type="hidden" name="return" value="' . esc_url( $return ) . '">';
-	$out   .= '<input type="hidden" name="ts" value="' . $ts . '-' . esc_attr( substr( wp_hash( 'vsu-ts|' . $ts ), 0, 12 ) ) . '">';
-	$out   .= '<p class="vsu-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>';
-	$out   .= '<p class="vsu-multi-hint vsu-small">' . esc_html__( 'Tick the shifts you want, then fill in your details below.', 'volunteer-signup' ) . '</p>';
+	$GLOBALS['vsu_modals'] = array();
+	$out = '<div class="vsu-multi" id="vsu-multi">';
 	foreach ( $events as $event_id ) {
-		$out .= vsu_render_event( $event_id, $show_description, 'vsu_render_shift_multi' );
+		$out .= vsu_render_event( $event_id, $show_description, 'vsu_render_shift_plain', 'vsu_event_footer_html' );
 	}
-
-	$out .= '<div class="vsu-multi-form" id="vsu-multi-form">';
-	$out .= '<p class="vsu-multi-summary" id="vsu-multi-summary"></p>';
-	$out .= '<div class="vsu-fields">';
-	$out .= '<label for="vsu-m-name"><span>' . esc_html__( 'Your name', 'volunteer-signup' ) . '</span><input type="text" id="vsu-m-name" name="name" required maxlength="100" autocomplete="name"></label>';
-	$out .= '<label for="vsu-m-email"><span>' . esc_html__( 'Email', 'volunteer-signup' ) . '</span><input type="email" id="vsu-m-email" name="email" required maxlength="190" autocomplete="email"></label>';
-	if ( vsu_setting( 'ask_phone' ) ) {
-		$out .= '<label for="vsu-m-phone"><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" id="vsu-m-phone" name="phone" maxlength="40" autocomplete="tel"></label>';
-	}
-	if ( vsu_setting( 'ask_comment' ) ) {
-		$out .= '<label for="vsu-m-comment" class="vsu-f-comment"><span>' . esc_html__( 'Comment (optional)', 'volunteer-signup' ) . '</span><input type="text" id="vsu-m-comment" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
-	}
-	$out .= '</div>';
-	$out .= '<p class="vsu-multi-err" id="vsu-multi-err" role="alert"></p>';
-	$out .= '<p><button type="submit" class="vsu-button" id="vsu-multi-submit">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button></p>';
-	$out .= '<p class="vsu-small">' . esc_html( __( 'We\'ll email you one link to confirm. Your spots are final once you click it.', 'volunteer-signup' ) . vsu_public_names_note() ) . '</p>';
-	$out .= '</div>';
-
-	$out .= '<div class="vsu-bar" id="vsu-bar" hidden><span class="vsu-bar-text" id="vsu-bar-text"></span><button type="button" class="vsu-button vsu-button-sm" id="vsu-bar-go">' . esc_html__( 'Continue', 'volunteer-signup' ) . '</button></div>';
-	$out .= '</form>';
+	$out .= '</div>' . implode( '', $GLOBALS['vsu_modals'] );
+	$GLOBALS['vsu_modals'] = array();
 	return $out;
 }
 
-/** One shift line with a checkbox (and a spots picker for ticked shifts). */
-function vsu_render_shift_multi( $shift ) {
+/** A shift in the list: name, time, spots left, who's signed up. No controls. */
+function vsu_render_shift_plain( $shift ) {
 	$reason = vsu_shift_closed_reason( $shift );
 	$full   = $shift->left <= 0;
 	/* translators: 1: spots left, 2: total spots */
 	$spots = $full ? __( 'Full', 'volunteer-signup' ) : sprintf( __( '%1$d of %2$d left', 'volunteer-signup' ), $shift->left, $shift->spots );
 	$desc  = trim( (string) $shift->description );
-	$id    = (int) $shift->id;
-	$main  = '<span class="vsu-shift-main"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span> '
+	$note  = ( $reason && ! $full ) ? '<span class="vsu-shift-note">' . esc_html( $reason ) . '</span>' : '';
+	return '<li class="vsu-shift' . ( $reason ? ' vsu-shift-closed' : '' ) . '" id="vsu-shift-' . (int) $shift->id . '"><div class="vsu-shift-row">'
+		. '<span class="vsu-shift-main"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span> '
 		. '<span class="vsu-shift-time">' . esc_html( vsu_fmt_span_short( $shift->start_at, $shift->end_at ) ) . '</span>'
 		. ( $desc ? '<span class="vsu-shift-desc">' . esc_html( preg_replace( '/\s+/', ' ', $desc ) ) . '</span>' : '' ) . '</span>'
-		. '<span class="vsu-shift-spots' . ( $full ? ' vsu-full' : '' ) . '">' . esc_html( $spots ) . '</span>';
+		. '<span class="vsu-shift-spots' . ( $full ? ' vsu-full' : '' ) . '">' . esc_html( $spots ) . '</span>' . $note
+		. '</div>' . vsu_shift_people_html( $shift ) . '</li>';
+}
 
-	if ( $reason ) {
-		$note = $full ? '' : '<span class="vsu-shift-note">' . esc_html( $reason ) . '</span>';
-		return '<li class="vsu-shift vsu-shift-closed" id="vsu-shift-' . $id . '"><div class="vsu-shift-row"><span class="vsu-tick vsu-tick-off"></span>' . $main . $note . '</div>' . vsu_shift_people_html( $shift ) . '</li>';
-	}
-	$max = min( max( 1, (int) vsu_setting( 'max_spots' ) ), $shift->left );
-	$sel = '';
-	if ( $max > 1 ) {
-		$sel = '<label class="vsu-pick-spots"><span class="screen-reader-text">' . esc_html__( 'Spots', 'volunteer-signup' ) . '</span><select name="spots[' . $id . ']" aria-label="' . esc_attr__( 'Spots', 'volunteer-signup' ) . '">';
-		for ( $n = 1; $n <= $max; $n++ ) {
-			/* translators: %d: spots */
-			$sel .= '<option value="' . $n . '">' . esc_html( sprintf( _n( '%d spot', '%d spots', $n, 'volunteer-signup' ), $n ) ) . '</option>';
+/** The event card's footer: Sign up (left), Change or Remove Sign Up (right). Queues the pop-ups. */
+function vsu_event_footer_html( $event_id ) {
+	$event_id = (int) $event_id;
+	$shifts   = vsu_event_shifts( $event_id );
+	$open     = array();
+	$any_room = false;
+	foreach ( $shifts as $s ) {
+		if ( ! vsu_shift_closed_reason( $s ) ) {
+			$open[] = $s;
 		}
-		$sel .= '</select></label>';
+		$any_room = $any_room || $s->left > 0;
 	}
-	return '<li class="vsu-shift vsu-shift-pickable" id="vsu-shift-' . $id . '" data-name="' . esc_attr( $shift->name . ' (' . wp_date( 'M j', vsu_ts( $shift->start_at ) ) . ')' ) . '">'
-		. '<div class="vsu-shift-row"><label class="vsu-pick"><input type="checkbox" class="vsu-tick" name="pick[]" value="' . $id . '">' . $main . '</label>' . $sel . '</div>' . vsu_shift_people_html( $shift ) . '</li>';
+	$out = '<div class="vsu-foot">';
+	if ( $open ) {
+		$out .= '<a class="vsu-button vsu-button-go" href="#vsu-su-' . $event_id . '" data-vsu-open="vsu-su-' . $event_id . '">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</a>';
+		$GLOBALS['vsu_modals'][] = vsu_signup_modal_html( $event_id, $open );
+	} elseif ( $shifts ) {
+		$out .= '<span class="vsu-foot-note">' . esc_html( $any_room ? __( 'Sign ups are closed', 'volunteer-signup' ) : __( 'All spots filled', 'volunteer-signup' ) ) . '</span>';
+	}
+	if ( vsu_event_has_signups( $event_id ) ) {
+		$out .= '<a class="vsu-button vsu-button-grey" href="#vsu-chg-' . $event_id . '" data-vsu-open="vsu-chg-' . $event_id . '">' . esc_html__( 'Change or Remove Sign Up', 'volunteer-signup' ) . '</a>';
+		$GLOBALS['vsu_modals'][] = vsu_change_modal_html( $event_id );
+	}
+	return $out . '</div>';
+}
+
+/** Hidden fields every public form needs: action, return address, 2-second stamp, honeypot. */
+function vsu_public_form_hidden( $action ) {
+	$return = get_permalink() ? get_permalink() : home_url( add_query_arg( array() ) );
+	$ts     = time();
+	return '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">'
+		. '<input type="hidden" name="return" value="' . esc_url( $return ) . '">'
+		. '<input type="hidden" name="ts" value="' . $ts . '-' . esc_attr( substr( wp_hash( 'vsu-ts|' . $ts ), 0, 12 ) ) . '">'
+		. '<p class="vsu-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>';
+}
+
+function vsu_modal_open_html( $id, $title, $sub, $event_id ) {
+	return '<div class="vsu vsu-modal" id="' . esc_attr( $id ) . '" role="dialog" aria-modal="true" aria-labelledby="' . esc_attr( $id ) . '-t">'
+		. '<div class="vsu-modal-box"><div class="vsu-modal-head"><div><h3 class="vsu-modal-title" id="' . esc_attr( $id ) . '-t">' . esc_html( $title ) . '</h3>'
+		. '<p class="vsu-modal-sub">' . esc_html( $sub ) . '</p></div>'
+		. '<a class="vsu-modal-x" href="#vsu-event-' . (int) $event_id . '" data-vsu-close aria-label="' . esc_attr__( 'Close', 'volunteer-signup' ) . '">×</a></div>';
+}
+
+function vsu_event_sub( $event_id ) {
+	$loc = vsu_event_location( $event_id );
+	return get_the_title( $event_id ) . ' · ' . wp_date( 'D, M j', vsu_ts( vsu_event_date( $event_id ) ) ) . ( $loc ? ' · ' . $loc : '' );
+}
+
+/** The Sign up pop-up for one event: its open shifts with tick boxes, then the fields. */
+function vsu_signup_modal_html( $event_id, $open ) {
+	$f   = 'vsu-su-' . (int) $event_id;
+	$max = max( 1, (int) vsu_setting( 'max_spots' ) );
+	$out = vsu_modal_open_html( $f, __( 'Sign up', 'volunteer-signup' ), vsu_event_sub( $event_id ), $event_id );
+	$out .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-modal-form vsu-su-form" novalidate>' . vsu_public_form_hidden( 'vsu_signup_multi' );
+	$out .= '<fieldset class="vsu-picks"><legend>' . esc_html( count( $open ) > 1 ? __( 'Pick your shifts', 'volunteer-signup' ) : __( 'Shift', 'volunteer-signup' ) ) . '</legend><ul class="vsu-shifts">';
+	foreach ( $open as $shift ) {
+		$id  = (int) $shift->id;
+		$top = min( $max, $shift->left );
+		$sel = '';
+		if ( $top > 1 ) {
+			$sel = '<select name="spots[' . $id . ']" aria-label="' . esc_attr( sprintf( /* translators: %s: shift name */ __( 'Spots for %s', 'volunteer-signup' ), $shift->name ) ) . '">';
+			for ( $n = 1; $n <= $top; $n++ ) {
+				/* translators: %d: spots */
+				$sel .= '<option value="' . $n . '">' . esc_html( sprintf( _n( '%d spot', '%d spots', $n, 'volunteer-signup' ), $n ) ) . '</option>';
+			}
+			$sel = '<label class="vsu-pick-spots">' . $sel . '</select></label>';
+		}
+		/* translators: 1: spots left, 2: total spots */
+		$left = sprintf( __( '%1$d of %2$d left', 'volunteer-signup' ), $shift->left, $shift->spots );
+		$out .= '<li class="vsu-shift vsu-shift-pickable' . ( 1 === count( $open ) ? ' vsu-picked' : '' ) . '"><div class="vsu-shift-row">'
+			. '<label class="vsu-pick"><input type="checkbox" class="vsu-tick" name="pick[]" value="' . $id . '"' . ( 1 === count( $open ) ? ' checked' : '' ) . '>'
+			. '<span class="vsu-shift-main"><span class="vsu-shift-name">' . esc_html( $shift->name ) . '</span> <span class="vsu-shift-time">' . esc_html( vsu_fmt_span_short( $shift->start_at, $shift->end_at ) ) . '</span></span>'
+			. '<span class="vsu-shift-spots">' . esc_html( $left ) . '</span></label>' . $sel . '</div></li>';
+	}
+	$out .= '</ul></fieldset><div class="vsu-fields">';
+	$out .= '<label><span>' . esc_html__( 'Your name', 'volunteer-signup' ) . '</span><input type="text" name="name" required maxlength="100" autocomplete="name"></label>';
+	$out .= '<label><span>' . esc_html__( 'Email', 'volunteer-signup' ) . '</span><input type="email" name="email" required maxlength="190" autocomplete="email"></label>';
+	if ( vsu_setting( 'ask_phone' ) ) {
+		$out .= '<label><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>';
+	}
+	if ( vsu_setting( 'ask_comment' ) ) {
+		$out .= '<label class="vsu-f-comment"><span>' . esc_html__( 'Note (optional)', 'volunteer-signup' ) . '</span><input type="text" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
+	}
+	$out .= '</div><p class="vsu-small vsu-modal-note">' . esc_html( trim( __( 'We\'ll email you one link to confirm. Your spots are final once you click it.', 'volunteer-signup' ) . vsu_public_names_note() ) ) . '</p>';
+	$out .= '<p class="vsu-multi-err" role="alert"></p>';
+	$out .= '<p class="vsu-modal-actions"><button type="submit" class="vsu-button vsu-button-go vsu-su-submit">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button></p>';
+	return $out . '</form></div></div>';
+}
+
+/** The Change or Remove Sign Up pop-up: email box -> links email. */
+function vsu_change_modal_html( $event_id ) {
+	$f   = 'vsu-chg-' . (int) $event_id;
+	$out = vsu_modal_open_html( $f, __( 'Change or remove your sign up', 'volunteer-signup' ), vsu_event_sub( $event_id ), $event_id );
+	$out .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-modal-form vsu-chg-form" novalidate>' . vsu_public_form_hidden( 'vsu_resend_links' );
+	$out .= '<p>' . esc_html__( 'Enter the email you signed up with. We\'ll email you a link for each shift you\'re signed up for, to switch shifts or cancel.', 'volunteer-signup' ) . '</p>';
+	$out .= '<div class="vsu-fields"><label><span>' . esc_html__( 'Your email', 'volunteer-signup' ) . '</span><input type="email" name="email" required maxlength="190" autocomplete="email"></label></div>';
+	$out .= '<p class="vsu-multi-err" role="alert"></p>';
+	$out .= '<p class="vsu-modal-actions"><button type="submit" class="vsu-button vsu-button-grey">' . esc_html__( 'Email me my links', 'volunteer-signup' ) . '</button></p>';
+	return $out . '</form></div></div>';
 }
 
 /* ---------- Form handler ---------- */
