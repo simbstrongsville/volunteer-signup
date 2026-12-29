@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.7.1 =
+* "Need to change your signup?" lines up with the shift names.
 
 = 0.7.0 =
 * "Need to change your signup?" link on the signup page emails people their cancel/switch links again.
@@ -124,3 +127,6 @@ The names under each shift now run on one line, separated by commas, with each c
 "Need to change your signup?": a small text link under each event on the signup page. Clicking it opens a box for an email address. We then email that address a list of its upcoming shifts, each with its "Cancel or switch" link (and a confirm link for any not confirmed yet). The page always gives the same answer, so nobody can use it to find out who signed up, and the same address gets this email at most once every 10 minutes.
 
 Cancel and switch notices now go to the event's signup group "Sender email" (Volunteers > Signup groups), so each group's address gets its own notices. The old "Tell me about changes" box in Settings is gone. A group without a Sender email gets no notices. Emails that aren't about one group (like a blast with no group picked) still use the sender in Settings.
+
+== Volunteer Signup (0.7.1) ==
+The "Need to change your signup?" link and the names under each shift now line up with the shift names, past the tick boxes.
