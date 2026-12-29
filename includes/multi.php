@@ -162,7 +162,7 @@ function vsu_signup_modal_html( $event_id, $open ) {
 	$out .= '</div>' . ( vsu_public_names_note() ? '<p class="vsu-small vsu-names-note">' . esc_html( trim( vsu_public_names_note() ) ) . '</p>' : '' );
 	// Bob picked "B" (0.8.1): two numbered steps in an amber-edged box above the button.
 	$out .= '<ol class="vsu-steps"><li>' . esc_html__( 'Tap Sign up, and we will email you a link.', 'volunteer-signup' ) . '</li>'
-		. '<li><strong>' . esc_html__( 'Check your email and click the link to confirm.', 'volunteer-signup' ) . '</strong> ' . esc_html__( 'Your spots are final once you do.', 'volunteer-signup' ) . '</li></ol>';
+		. '<li><strong>' . esc_html__( 'Check your email and click the link to confirm.', 'volunteer-signup' ) . '</strong> ' . esc_html__( 'Your spots are not final until you confirm with the email link.', 'volunteer-signup' ) . '</li></ol>';
 	$out .= '<p class="vsu-multi-err" role="alert"></p>';
 	$out .= '<p class="vsu-modal-actions"><button type="submit" class="vsu-button vsu-button-go vsu-su-submit">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button></p>';
 	return $out . '</form></div></div>';
