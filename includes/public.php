@@ -193,6 +193,11 @@ function vsu_shift_people_html( $shift ) {
  * inside the big signup form and forms can't be nested.
  */
 function vsu_change_link_html( $event_id ) {
+	// Hidden until the event has someone signed up (confirmed, or still waiting to confirm), Bob 0.7.6.
+	global $wpdb;
+	if ( ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . vsu_table( 'signups' ) . " WHERE event_id = %d AND status IN ('confirmed','pending')", $event_id ) ) ) {
+		return '';
+	}
 	$f = 'vsu-chg-' . (int) $event_id;
 	$GLOBALS['vsu_change_forms'][] = $f;
 	return '<details class="vsu-change"><summary>' . esc_html__( 'Need to change your sign up?', 'volunteer-signup' ) . '</summary>'

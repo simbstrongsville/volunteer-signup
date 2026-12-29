@@ -217,7 +217,8 @@ bin/build-zip.sh
   (`vsu_change_forms_html()`) because forms can't nest inside the
   several-shifts form. 0.7.4 (Bob picked it from sketches): the link sits
   centered in a slim shaded footer strip across the whole event card
-  (negative margins in public.css), not lined up with the names.
+  (negative margins in public.css), not lined up with the names. 0.7.6:
+  hidden when the event has no confirmed or pending signups.
 - Cancel/switch notices (`vsu_notify_coordinator()`) go to the event's
   group Sender email (`vsu_event_group_email()`) only; Bob had the
   `notify_email` setting removed (no group email = no notice).
