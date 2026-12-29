@@ -278,7 +278,11 @@ bin/build-zip.sh
 - `vsu_manage`: events, groups, hours, blasts, settings, cancel/hours edits
   on rosters. `vsu_checkin`: rosters, check-in, add walk-ins.
 - Roles: Administrator (both), **Volunteer Coordinator** (both + read),
-  **Volunteer Check-in Helper** (`vsu_checkin` + read). Users without
+  **Volunteer Check-in Helper** (`vsu_checkin` + read). Menu board's
+  **Menu Editor** (`cmb_menu_editor`) gets `vsu_checkin` through a
+  `user_has_cap` filter (0.6.0, Bob's request; the menu board re-creates its
+  role on update, so don't add the cap to the role) and keeps landing on
+  the menu board after login. Users without
   `edit_posts` who can check in land on the rosters after login.
 
 ## Testing before you push

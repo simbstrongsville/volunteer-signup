@@ -116,8 +116,21 @@ function vsu_maybe_upgrade() {
 
 /** Check-in Helpers (no edit_posts) land on the phone check-in page instead of the empty dashboard. */
 add_filter( 'login_redirect', function ( $to, $requested, $user ) {
-	if ( $user instanceof WP_User && ! $user->has_cap( 'edit_posts' ) && $user->has_cap( VSU_CAP_CHECKIN ) && ( ! $requested || admin_url() === $requested ) ) {
+	if ( $user instanceof WP_User && ! $user->has_cap( 'edit_posts' ) && ! $user->has_cap( 'cmb_edit_menu' ) && $user->has_cap( VSU_CAP_CHECKIN ) && ( ! $requested || admin_url() === $requested ) ) {
 		return vsu_checkin_url();
 	}
 	return $to;
 }, 10, 3 );
+
+/*
+ * Menu Editors (concession-menu-board role cmb_menu_editor) can use the
+ * check-in page and rosters (0.6.0, Bob's request). Granted through a filter,
+ * not by adding the cap to the role, because the menu board plugin re-creates
+ * its role on every update. They still land on the menu board after login.
+ */
+add_filter( 'user_has_cap', function ( $allcaps, $caps, $args, $user ) {
+	if ( empty( $allcaps[ VSU_CAP_CHECKIN ] ) && $user instanceof WP_User && in_array( 'cmb_menu_editor', (array) $user->roles, true ) ) {
+		$allcaps[ VSU_CAP_CHECKIN ] = true;
+	}
+	return $allcaps;
+}, 10, 4 );

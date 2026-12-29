@@ -333,4 +333,16 @@ vsu_update_settings( array( 'show_names' => 0 ) );
 t_ok( false === strpos( do_shortcode( '[volunteer_signups]' ), 'Mia Multi' ), 'switch off: no names on the page' );
 vsu_update_settings( array( 'show_names' => 1 ) );
 
+// Menu Editors can check volunteers in (role from concession-menu-board).
+if ( get_role( 'cmb_menu_editor' ) ) {
+	$me_id = username_exists( 'vsu_test_menu_editor' );
+	$me_id = $me_id ? $me_id : wp_insert_user( array( 'user_login' => 'vsu_test_menu_editor', 'user_pass' => wp_generate_password(), 'role' => 'cmb_menu_editor' ) );
+	$me    = new WP_User( $me_id );
+	t_ok( $me->has_cap( VSU_CAP_CHECKIN ) && ! $me->has_cap( VSU_CAP_MANAGE ), 'Menu Editor can check in, but not manage' );
+	t_ok( cmb_manage_url() === apply_filters( 'login_redirect', admin_url(), admin_url(), $me ), 'Menu Editor still lands on the menu board after login' );
+	wp_delete_user( $me_id );
+} else {
+	echo "SKIP Menu Editor checks (menu board plugin not active)\n";
+}
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

@@ -38,6 +38,7 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 
 = 0.6.0 =
 * The signup page lists who is signed up for each shift, with their comments.
+* Menu Editors (from the menu board plugin) can use the phone check-in page.
 * The phone check-in page has the ⋯ menu to get back to the menu board and the sales tally.
 
 = 0.5.1 =
@@ -106,3 +107,5 @@ A blast with a group picked under "Sent by" now goes only to people who have con
 The signup page now shows who is signed up under each shift: each volunteer's name (as they typed it), "×2" if they took more than one spot, and their comment, in smaller text. Only confirmed signups are listed. The signup form says "Your name and comment will show on this page." To hide the names, untick Volunteers > Settings > "Show who signed up".
 
 The phone check-in page now has the same ⋯ menu (top right) as the menu board's phone page and the sales tally, so you can go back to "Menu board" or "Sales tally", or log out. It needs the Concession Menu Board plugin; without it the button doesn't show.
+
+Menu Editors (the menu board's volunteer role) can now open the phone check-in page and check people in, the same as a Volunteer Check-in Helper. They find it in the ⋯ menu on the menu board's phone page ("Volunteer check-in"). After logging in they still land on the menu board.
