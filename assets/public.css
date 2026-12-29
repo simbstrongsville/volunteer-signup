@@ -92,7 +92,8 @@ body.vsu-page { margin: 0; background: #f3f4f6; color: #1f2937; font: 17px/1.5 -
 /* Who signed up, under each shift (0.6.0). Smaller than the shift text,
    lined up with the shift name. */
 .vsu .vsu-people { list-style: none; margin: -.25em 0 0; padding: 0 0 .45em; font-size: .8em; line-height: 1.35; opacity: .8; }
-.vsu .vsu-people li { margin: 0; padding: 0; }
+.vsu .vsu-people li { display: inline; margin: 0; padding: 0; }
+.vsu .vsu-people li:not(:last-child)::after { content: ", "; }
 .vsu-multi .vsu-people { padding-left: 2.6em; }
 .vsu-person-x { font-weight: bold; }
 .vsu-person-note { font-style: italic; }

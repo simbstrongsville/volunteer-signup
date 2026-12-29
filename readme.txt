@@ -1,7 +1,7 @@
 === Volunteer Signup ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.6.1 =
+* Names under each shift are on one line, separated by commas.
 
 = 0.6.0 =
 * The signup page lists who is signed up for each shift, with their comments.
@@ -109,3 +112,6 @@ The signup page now shows who is signed up under each shift: each volunteer's na
 The phone check-in page now has the same ⋯ menu (top right) as the menu board's phone page and the sales tally, so you can go back to "Menu board" or "Sales tally", or log out. It needs the Concession Menu Board plugin; without it the button doesn't show.
 
 Menu Editors (the menu board's volunteer role) can now open the phone check-in page and check people in, the same as a Volunteer Check-in Helper. They find it in the ⋯ menu on the menu board's phone page ("Volunteer check-in"). After logging in they still land on the menu board.
+
+== Volunteer Signup (0.6.1) ==
+The names under each shift now run on one line, separated by commas, with each comment in brackets after the name, e.g. "Avery Johnson ×2 (Bringing my son Alex), Riley Chen, Sam Patel". Long lists wrap onto the next line.

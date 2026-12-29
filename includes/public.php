@@ -175,7 +175,7 @@ function vsu_shift_people_html( $shift ) {
 		$comment = trim( (string) $p->comment );
 		$out    .= '<li><span class="vsu-person">' . esc_html( $p->name ) . '</span>'
 			. ( $sp > 1 ? ' <span class="vsu-person-x">×' . $sp . '</span>' : '' )
-			. ( '' !== $comment ? ' <span class="vsu-person-note">– ' . esc_html( $comment ) . '</span>' : '' ) . '</li>';
+			. ( '' !== $comment ? ' <span class="vsu-person-note">(' . esc_html( $comment ) . ')</span>' : '' ) . '</li>';
 	}
 	return $out ? '<ul class="vsu-people" aria-label="' . esc_attr__( 'Signed up', 'volunteer-signup' ) . '">' . $out . '</ul>' : '';
 }

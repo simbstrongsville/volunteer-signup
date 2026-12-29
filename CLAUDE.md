@@ -194,7 +194,8 @@ bin/build-zip.sh
 ## Names on the signup page (0.6.0, Bob's request)
 
 - `vsu_shift_people_html()` (public.php) lists confirmed signups under each
-  shift (both layouts): name as typed, "×N", comment; `.vsu-people`, 0.8em,
+  shift (both layouts), comma-separated on one wrapping line (0.6.1): name
+  as typed, "×N", "(comment)"; `.vsu-people`, 0.8em,
   muted. Setting `show_names` (on); the forms then say names and comments
   show on the page. Never show emails or phone numbers here.
 
