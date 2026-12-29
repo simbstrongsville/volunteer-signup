@@ -48,3 +48,19 @@
 .vsu-promo { background: #fff; border-left: 4px solid #2271b1; padding: 4px 14px; margin: 12px 0 16px; }
 .vsu-x { color: #2271b1; font-weight: 700; }
 .vsu-comment { color: #50575e; font-style: italic; }
+/* Roster "Add a volunteer" (one form per event, 0.7.2). */
+.vsu-add-fields { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.vsu-add-fields label { display: flex; flex-direction: column; font-weight: 600; gap: 2px; }
+.vsu-add-fields input[type=text], .vsu-add-fields input[type=email] { width: 200px; max-width: 100%; }
+.vsu-add-fields .vsu-add-comment { flex: 1 1 100%; }
+.vsu-add-fields .vsu-add-comment input { width: 100%; max-width: 620px; }
+.vsu-add-shifts { margin: 12px 0 4px; border: 0; padding: 0; }
+.vsu-add-shifts legend { font-weight: 600; margin-bottom: 4px; }
+.vsu-add-shifts label { display: block; padding: 4px 0; }
+.vsu-add-shift { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 0; }
+.vsu-add-shift label { flex: 0 1 auto; }
+.vsu-add-shifts label { display: inline; }
+.vsu-edit { margin-top: 4px; font-size: 12px; }
+.vsu-edit summary { cursor: pointer; color: #2271b1; }
+.vsu-edit form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.vsu-edit input[type=text] { width: 220px; }

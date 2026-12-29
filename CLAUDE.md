@@ -240,6 +240,14 @@ bin/build-zip.sh
   group); release blasts still go to everyone. Release blasts use `vsu_events_group()` when all
   newly opened events share one group.
 
+## Roster add / edit (0.7.2, Bob's request)
+
+- One "Add a volunteer" form per event (`vsu_roster_add_form()`, do
+  `add_multi`): name/email/phone/note once, tick shifts, spots per ticked
+  shift; check-in applies only to ticked shifts already started. Uses
+  `vsu_add_walkin( ..., $spots, $comment )`; staff may overbook. Each row
+  has "Edit spots / note" (do `edit`, `vsu_manage`).
+
 ## Phone / tablet check-in (0.3.0, Bob's request)
 
 - `/?vsu=checkin[&event=<id>]`: standalone page (no wp-admin chrome), needs

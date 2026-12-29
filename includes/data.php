@@ -324,19 +324,19 @@ function vsu_undo_check_in( $signup_id ) {
  * no emails, optionally checked in. Re-uses their live signup if they
  * already had one. Returns the signup or WP_Error.
  */
-function vsu_add_walkin( $shift, $name, $email, $phone = '', $checkin = false ) {
+function vsu_add_walkin( $shift, $name, $email, $phone = '', $checkin = false, $spots = 1, $comment = '' ) {
 	global $wpdb;
 	$vol      = vsu_upsert_volunteer( $email, $name, $phone );
 	$existing = vsu_find_active_signup( $vol->id, $shift->id );
 	if ( $existing ) {
-		$wpdb->update(
-			vsu_table( 'signups' ),
-			array( 'status' => 'confirmed', 'confirmed_at' => $existing->confirmed_at ? $existing->confirmed_at : vsu_now() ),
-			array( 'id' => $existing->id )
-		);
+		$row = array( 'status' => 'confirmed', 'confirmed_at' => $existing->confirmed_at ? $existing->confirmed_at : vsu_now(), 'spots' => max( 1, (int) $spots ) );
+		if ( '' !== (string) $comment ) {
+			$row['comment'] = (string) $comment;
+		}
+		$wpdb->update( vsu_table( 'signups' ), $row, array( 'id' => $existing->id ) );
 		$new = vsu_get_signup( $existing->id );
 	} else {
-		$new = vsu_create_signup( $shift, $vol, 'confirmed', 'admin' );
+		$new = vsu_create_signup( $shift, $vol, 'confirmed', 'admin', $spots, $comment );
 	}
 	if ( ! is_wp_error( $new ) && $checkin && ! $new->checked_in_at ) {
 		vsu_check_in( $new->id, get_current_user_id() );

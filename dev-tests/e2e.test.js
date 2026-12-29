@@ -142,6 +142,22 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await a.waitForSelector('.vsu-in');
   ok(await a.locator('.vsu-in').count() === 1, 'check-in recorded with time');
   await a.screenshot({ path: SHOTS + '/roster-checked-in-phone.png' });
+  // One "Add a volunteer" form for the event: several shifts, a note.
+  const addf = a.locator('#vsu-add form');
+  await addf.locator('input[name=name]').fill('Casey Walk');
+  await addf.locator('input[name=email]').fill('casey@example.com');
+  await addf.locator('input[name=comment]').fill('Brought by the band director');
+  const ticks = addf.locator('input[name="shifts[]"]');
+  const nT = await ticks.count();
+  await ticks.nth(0).check(); await ticks.nth(nT - 1).check();
+  await addf.locator('.vsu-add-shift').nth(nT - 1).locator('select').selectOption('3');
+  await addf.locator('input[name=checkin]').uncheck();
+  await a.locator('#vsu-add').screenshot({ path: SHOTS + '/roster-add-form.png' });
+  await addf.locator('button').click();
+  await a.waitForSelector('.notice');
+  const caseyRows = a.locator('tr:has-text("Casey Walk")');
+  ok(await caseyRows.count() === 2 && (await caseyRows.nth(1).textContent()).includes('×3') && (await caseyRows.nth(0).textContent()).includes('Brought by the band director'), 'roster add: one form adds a person to two shifts (one with 3 spots) with a note');
+  ok((await caseyRows.nth(0).textContent()).includes('Check in'), 'roster add: not checked in when unticked');
   const resp = await a.goto(BASE + '/wp-admin/admin.php?page=vsu-settings');
   ok((await a.content()).includes('not allowed') || resp.status() === 403, 'helper cannot open settings');
 
@@ -150,6 +166,20 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   const d = await desk.newPage();
   await d.goto(BASE + '/wp-login.php');
   await d.fill('#user_login', 'admin'); await d.fill('#user_pass', 'admin'); await d.click('#wp-submit');
+  // Edit spots / note on an existing signup (admin).
+  await d.goto(BASE + '/wp-admin/admin.php?page=vsu-rosters');
+  await d.locator('table a').first().click();
+  const row = d.locator('tr:has-text("Casey Walk")').first();
+  await row.locator('.vsu-edit summary').click();
+  await row.locator('select[name=spots]').selectOption('2');
+  await row.locator('.vsu-edit input[name=comment]').fill('Plus a friend');
+  await d.screenshot({ path: SHOTS + '/roster-edit.png', fullPage: true });
+  await row.locator('.vsu-edit button').click();
+  await d.waitForSelector('.notice');
+  const row2 = await d.locator('tr:has-text("Casey Walk")').first().textContent();
+  ok(row2.includes('×2') && row2.includes('Plus a friend'), 'roster: edit spots and note on a signup');
+  await d.screenshot({ path: SHOTS + '/roster-desktop.png', fullPage: true });
+
   await d.goto(BASE + '/wp-admin/edit.php?post_type=vsu_event');
   await d.screenshot({ path: SHOTS + '/events-list.png' });
   await d.locator('a.row-title').first().click();

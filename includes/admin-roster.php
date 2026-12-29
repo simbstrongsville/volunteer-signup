@@ -121,6 +121,9 @@ function vsu_roster_event( $event_id ) {
 	if ( $manage ) {
 		echo '<a class="button" href="' . esc_url( get_edit_post_link( $event_id ) ) . '">' . esc_html__( 'Edit event and shifts', 'volunteer-signup' ) . '</a>';
 	}
+	if ( $shifts ) {
+		echo '<a class="button" href="#vsu-add">' . esc_html__( '+ Add a volunteer', 'volunteer-signup' ) . '</a>';
+	}
 	echo '</div>';
 
 	if ( ! $shifts ) {
@@ -145,17 +148,52 @@ function vsu_roster_event( $event_id ) {
 			echo '<p>' . esc_html__( 'Nobody yet.', 'volunteer-signup' ) . '</p>';
 		}
 
-		// Walk-in / phone-in.
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-add-form vsu-noprint">';
-		vsu_roster_hidden( 'add', 0, $sh );
-		echo '<strong>' . esc_html__( 'Add:', 'volunteer-signup' ) . '</strong>'
-			. '<input type="text" name="name" required placeholder="' . esc_attr__( 'Name', 'volunteer-signup' ) . '">'
-			. '<input type="email" name="email" required placeholder="' . esc_attr__( 'Email', 'volunteer-signup' ) . '">'
-			. '<input type="text" name="phone" placeholder="' . esc_attr__( 'Phone', 'volunteer-signup' ) . '">'
-			. '<label><input type="checkbox" name="checkin" value="1"' . checked( $ended || vsu_ts( $sh->start_at ) <= $now, true, false ) . '> ' . esc_html__( 'Checked in', 'volunteer-signup' ) . '</label>'
-			. '<button class="button">' . esc_html__( 'Add volunteer', 'volunteer-signup' ) . '</button></form>';
 		echo '</div>';
 	}
+	if ( $shifts ) {
+		vsu_roster_add_form( $event_id, $shifts, $now );
+	}
+}
+
+/**
+ * One "Add a volunteer" form per event (0.7.2, Bob's request): name, email,
+ * phone, spots and comment once, tick one or more shifts. "Check in" only
+ * applies to shifts that have already started, so adding someone ahead of
+ * time never checks them in.
+ */
+function vsu_roster_add_form( $event_id, $shifts, $now ) {
+	$max = max( 1, (int) vsu_setting( 'max_spots' ) );
+	echo '<div class="vsu-shift-block vsu-add-block vsu-noprint" id="vsu-add"><h3>' . esc_html__( 'Add a volunteer', 'volunteer-signup' ) . '</h3>'
+		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="vsu-add-form2">';
+	wp_nonce_field( 'vsu_roster', 'vsu_nonce', false );
+	echo '<input type="hidden" name="action" value="vsu_roster"><input type="hidden" name="do" value="add_multi"><input type="hidden" name="event" value="' . (int) $event_id . '">';
+	echo '<div class="vsu-add-fields">'
+		. '<label>' . esc_html__( 'Name', 'volunteer-signup' ) . '<input type="text" name="name" required></label>'
+		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input type="email" name="email" required></label>'
+		. '<label>' . esc_html__( 'Phone', 'volunteer-signup' ) . '<input type="text" name="phone"></label>';
+	echo '<label class="vsu-add-comment">' . esc_html__( 'Note (shows on the signup page)', 'volunteer-signup' ) . '<input type="text" name="comment" maxlength="300"></label></div>';
+	echo '<fieldset class="vsu-add-shifts"><legend>' . esc_html__( 'Shifts', 'volunteer-signup' ) . '</legend>';
+	foreach ( $shifts as $sh ) {
+		/* translators: %d: open spots */
+		$left = $sh->left > 0 ? sprintf( _n( '%d spot open', '%d spots open', $sh->left, 'volunteer-signup' ), $sh->left ) : __( 'full', 'volunteer-signup' );
+		echo '<div class="vsu-add-shift"><label><input type="checkbox" name="shifts[]" value="' . (int) $sh->id . '"' . checked( 1 === count( $shifts ), true, false ) . '> <strong>' . esc_html( $sh->name ) . '</strong> ' . esc_html( vsu_fmt_span( $sh->start_at, $sh->end_at ) ) . ' <span class="vsu-meta">(' . esc_html( $left ) . ')</span></label>';
+		if ( $max > 1 ) {
+			echo ' <select name="spots[' . (int) $sh->id . ']" aria-label="' . esc_attr__( 'Spots', 'volunteer-signup' ) . '">';
+			for ( $n = 1; $n <= $max; $n++ ) {
+				/* translators: %d: spots */
+				echo '<option value="' . $n . '">' . esc_html( sprintf( _n( '%d spot', '%d spots', $n, 'volunteer-signup' ), $n ) ) . '</option>';
+			}
+			echo '</select>';
+		}
+		echo '</div>';
+	}
+	echo '</fieldset>';
+	$started = false;
+	foreach ( $shifts as $sh ) {
+		$started = $started || vsu_ts( $sh->start_at ) <= $now;
+	}
+	echo '<p><label><input type="checkbox" name="checkin" value="1"' . checked( $started, true, false ) . '> ' . esc_html__( 'Check them in (only for ticked shifts that have already started)', 'volunteer-signup' ) . '</label></p>'
+		. '<p><button class="button button-primary">' . esc_html__( 'Add volunteer', 'volunteer-signup' ) . '</button></p></form></div>';
 }
 
 function vsu_roster_hidden( $do, $signup_id, $shift ) {
@@ -171,7 +209,18 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 	$sp = vsu_signup_spots( $s );
 	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $sp > 1 ? ' <span class="vsu-x">×' . (int) $sp . '</span>' : '' ) . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
 		. ( 'admin' === $s->source ? ' <span class="description">(' . esc_html__( 'added by staff', 'volunteer-signup' ) . ')</span>' : '' )
-		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">“' . esc_html( $s->comment ) . '”</span>' : '' ) . '</td>';
+		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">“' . esc_html( $s->comment ) . '”</span>' : '' );
+	if ( $manage ) { // Change spots and note (0.7.2).
+		$max = max( (int) vsu_setting( 'max_spots' ), $sp, 1 );
+		echo '<details class="vsu-edit vsu-noprint"><summary>' . esc_html__( 'Edit spots / note', 'volunteer-signup' ) . '</summary><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		vsu_roster_hidden( 'edit', $s->id, $sh );
+		echo '<label>' . esc_html__( 'Spots', 'volunteer-signup' ) . ' <select name="spots">';
+		for ( $n = 1; $n <= $max; $n++ ) {
+			echo '<option value="' . $n . '"' . selected( $sp, $n, false ) . '>' . $n . '</option>';
+		}
+		echo '</select></label> <label>' . esc_html__( 'Note', 'volunteer-signup' ) . ' <input type="text" name="comment" maxlength="300" value="' . esc_attr( $s->comment ) . '"></label> <button class="button button-small">' . esc_html__( 'Save', 'volunteer-signup' ) . '</button></form></details>';
+	}
+	echo '</td>';
 	echo '<td class="vsu-hide-sm"><a href="mailto:' . esc_attr( $s->email ) . '">' . esc_html( $s->email ) . '</a>' . ( $s->phone ? '<br><a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $s->phone ) ) . '">' . esc_html( $s->phone ) . '</a>' : '' ) . '</td>';
 
 	echo '<td>';
@@ -234,6 +283,9 @@ function vsu_roster_action() {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
 	$do     = sanitize_key( wp_unslash( $_POST['do'] ?? '' ) );
+	if ( 'add_multi' === $do ) {
+		vsu_roster_add_multi(); // Exits.
+	}
 	$shift  = vsu_get_shift( absint( $_POST['shift'] ?? 0 ) );
 	$signup = vsu_get_signup( absint( $_POST['signup'] ?? 0 ) );
 	if ( ! $shift ) {
@@ -271,6 +323,15 @@ function vsu_roster_action() {
 				$wpdb->update( vsu_table( 'signups' ), array( 'status' => 'confirmed', 'confirmed_at' => vsu_now(), 'reminded' => vsu_reminders_already_due( $shift, vsu_now() ) ), array( 'id' => $signup->id ) );
 			}
 			break;
+		case 'edit':
+			if ( $manage ) {
+				$sp = max( 1, min( 50, absint( $_POST['spots'] ?? 1 ) ) );
+				$wpdb->update( vsu_table( 'signups' ), array( 'spots' => $sp, 'comment' => mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 ) ), array( 'id' => $signup->id ) );
+				/* translators: %s: name */
+				$v = vsu_get_volunteer( $signup->volunteer_id );
+				vsu_admin_back( $back, sprintf( __( 'Saved %s.', 'volunteer-signup' ), $v ? $v->name : '' ) );
+			}
+			break;
 		case 'cancel':
 			if ( $manage ) {
 				vsu_cancel_signup( $signup->id );
@@ -287,6 +348,41 @@ function vsu_roster_action() {
 			vsu_admin_back( $back, sprintf( __( 'Added %s.', 'volunteer-signup' ), $name ) );
 	}
 	vsu_admin_back( $back );
+}
+
+/** "Add a volunteer" for one or more shifts of an event. Exits. */
+function vsu_roster_add_multi() {
+	$event_id = absint( $_POST['event'] ?? 0 );
+	$back     = vsu_roster_url( $event_id ) . '#vsu-add';
+	$name     = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+	$email    = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	$phone    = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$counts   = (array) ( $_POST['spots'] ?? array() );
+	$max      = max( 1, (int) vsu_setting( 'max_spots' ) );
+	$comment  = mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 );
+	$checkin  = ! empty( $_POST['checkin'] );
+	$ids      = array_unique( array_filter( array_map( 'absint', (array) ( $_POST['shifts'] ?? array() ) ) ) );
+	if ( '' === $name || ! is_email( $email ) ) {
+		vsu_admin_back( $back, '!' . __( 'Enter a name and a valid email.', 'volunteer-signup' ) );
+	}
+	if ( ! $ids ) {
+		vsu_admin_back( $back, '!' . __( 'Tick at least one shift.', 'volunteer-signup' ) );
+	}
+	$now   = vsu_ts( vsu_now() );
+	$added = array();
+	foreach ( $ids as $id ) {
+		$sh = vsu_get_shift( $id );
+		if ( ! $sh || (int) $sh->event_id !== $event_id ) {
+			continue;
+		}
+		$spots = max( 1, min( $max, absint( $counts[ $id ] ?? 1 ) ) );
+		$s     = vsu_add_walkin( $sh, $name, $email, $phone, $checkin && vsu_ts( $sh->start_at ) <= $now, $spots, $comment );
+		if ( ! is_wp_error( $s ) ) {
+			$added[] = $sh->name;
+		}
+	}
+	/* translators: 1: name, 2: shift names */
+	vsu_admin_back( vsu_roster_url( $event_id ), sprintf( __( 'Added %1$s to: %2$s.', 'volunteer-signup' ), $name, implode( ', ', $added ) ) );
 }
 
 add_action( 'admin_post_vsu_roster_csv', function () {
