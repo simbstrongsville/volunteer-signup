@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.8.4
+Stable tag: 0.9.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.9.0 =
+* Sign up forms flag a blocked email domain as soon as it's typed, and won't send until it's changed.
 
 = 0.8.4 =
 * Sign up pop-up: "not final" is underlined in step 2.
@@ -198,3 +201,6 @@ In the Sign up pop-up, step 2 now ends "Your spots are not final until you confi
 
 == Volunteer Sign Up (0.8.4) ==
 In the Sign up pop-up, the words "not final" in step 2 are underlined.
+
+== Volunteer Sign Up (0.9.0) ==
+If someone types an email address from one of the "Blocked email domains" (Volunteers > Settings), the sign up form now flags it right away: the email box turns red and the "please use a different email address" message shows under it. The form won't send until they change it. The site still checks again when the form is sent.

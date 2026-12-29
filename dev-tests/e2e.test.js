@@ -79,9 +79,10 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await sh2.locator('input[name=name]').fill('Kid');
   await sh2.locator('input[name=email]').fill('kid@students.example.org');
   await p.waitForTimeout(2100);
+  ok(await sh2.locator('.vsu-email-warn').isVisible() && (await sh2.locator('.vsu-email-warn').textContent()).includes("can't be used"), 'blocked email domain flagged while typing');
   await sh2.locator('button[type=submit]').click();
-  await p.waitForSelector('.vsu-msg-err');
-  ok((await p.textContent('.vsu-msg')).includes("can't be used"), 'blocked email domain refused');
+  await p.waitForTimeout(500);
+  ok(await p.locator('.vsu-msg-err').count() === 0 && await sh2.locator('.vsu-email-warn').isVisible(), 'blocked email domain stops the form before sending');
   await p.screenshot({ path: SHOTS + '/blocked-domain-phone.png' });
 
   // "Need to change your signup?" (text link under each event).
@@ -114,7 +115,11 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await picks.nth(2).locator('input.vsu-tick').check();
   await picks.nth(2).locator('select').selectOption('2');
   await mod.locator('input[name=name]').fill('Jordan Lee');
+  await mod.locator('input[name=email]').fill('jordan@sub.students.example.org');
+  ok(await mod.locator('.vsu-email-warn').isVisible(), 'pop-up: blocked domain (subdomain) flagged while typing');
+  await p.screenshot({ path: SHOTS + '/blocked-domain-modal-phone.png' });
   await mod.locator('input[name=email]').fill('jordan@example.com');
+  ok(await mod.locator('.vsu-email-warn').count() === 0, 'pop-up: warning goes away with a good address');
   await mod.locator('input[name=comment]').fill('Can bring a cooler');
   ok((await mod.locator('.vsu-su-submit').textContent()) === 'Sign up for 2 shifts', 'button says "Sign up for 2 shifts"');
   await p.waitForTimeout(1500);

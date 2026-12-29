@@ -140,7 +140,10 @@ bin/build-zip.sh
   Honeypot + 2-second minimum + 15/hour/IP rate limit. Emails from
   "Blocked email domains" (setting `blocked_domains`, one per line, also
   blocks subdomains; `vsu_email_blocked()`) are refused on the public form
-  only; roster walk-in adds by staff are allowed (0.2.0). Same email + same
+  only; roster walk-in adds by staff are allowed (0.2.0). 0.9.0 (Bob's request): public.js
+  flags a blocked domain while typing (`.vsu-email-warn` under the email
+  box, submit held); the list rides on the shortcode's `data-vsu-blocked`,
+  message `vsu_blocked_message()`. The server check stays. Same email + same
   shift again: resends the link (or says "already signed up"). Overlapping
   confirmed shift: refused.
 - `?vsu=confirm&t=<token>`: confirms if there's still room (an `expired`

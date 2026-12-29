@@ -126,3 +126,6 @@ html.vsu-modal-on, html.vsu-modal-on body { overflow: hidden; }
 .vsu .vsu-change-help { flex: 1 1 100%; text-align: center; }
 .vsu .vsu-change-form { display: none; }
 .vsu .vsu-steps .vsu-u { text-decoration: underline !important; text-decoration-style: solid !important; text-decoration-thickness: 2px !important; text-underline-offset: 2px; border: 0; } /* Some themes make <u> dotted. */
+/* Blocked email domain, flagged while typing (0.8.5). */
+.vsu input.vsu-email-bad { border-color: var(--vsu-err) !important; outline-color: var(--vsu-err); background: #fef2f2; }
+.vsu .vsu-email-warn { display: block; flex: 1 1 100%; margin: 0; padding: .4em .6em; font-size: .9em; font-weight: bold; line-height: 1.35; color: var(--vsu-err); background: #fee2e2; border-radius: 4px; }

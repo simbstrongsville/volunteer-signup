@@ -36,7 +36,9 @@ function vsu_shortcode( $atts ) {
 	wp_enqueue_style( 'vsu-public' );
 
 	$events = vsu_visible_events( $atts['group'] );
-	$out    = '<div class="vsu">';
+	// Blocked email domains are flagged as people type (public.js, 0.8.5); the server still checks on submit.
+	wp_enqueue_script( 'vsu-public', VSU_URL . 'assets/public.js', array(), VSU_VERSION, true );
+	$out    = '<div class="vsu" data-vsu-blocked="' . esc_attr( implode( ',', vsu_blocked_domains() ) ) . '" data-vsu-blocked-msg="' . esc_attr( vsu_blocked_message() ) . '">';
 	$out   .= vsu_flash_message();
 
 	if ( ! $events ) {
@@ -58,6 +60,10 @@ function vsu_shortcode( $atts ) {
 	return $out . '</div>';
 }
 
+function vsu_blocked_message() {
+	return __( 'Sorry, email addresses from that domain can\'t be used to sign up. Please use a different email address (for example a parent\'s or a personal one).', 'volunteer-signup' );
+}
+
 function vsu_flash_message() {
 	if ( empty( $_GET['vsu_msg'] ) ) {
 		return '';
@@ -71,7 +77,7 @@ function vsu_flash_message() {
 		'closed'  => array( 'err', __( 'Sorry, sign ups for that shift are closed.', 'volunteer-signup' ) ),
 		'fewer'   => array( 'err', __( 'Sorry, that shift doesn\'t have that many spots left. Please pick fewer spots.', 'volunteer-signup' ) ),
 		'overlap' => array( 'err', __( 'You\'re already signed up for another shift at that time.', 'volunteer-signup' ) ),
-		'domain'  => array( 'err', __( 'Sorry, email addresses from that domain can\'t be used to sign up. Please use a different email address (for example a parent\'s or a personal one).', 'volunteer-signup' ) ),
+		'domain'  => array( 'err', vsu_blocked_message() ),
 		'invalid' => array( 'err', __( 'Please enter your name and a valid email address.', 'volunteer-signup' ) ),
 		'slow'    => array( 'err', __( 'Too many sign ups from your connection. Please wait a while and try again.', 'volunteer-signup' ) ),
 		'error'   => array( 'err', __( 'Something went wrong. Please try again.', 'volunteer-signup' ) ),

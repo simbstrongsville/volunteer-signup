@@ -96,6 +96,48 @@
 		}
 	});
 
+	// Blocked email domains (Settings), flagged while typing (0.8.5). Same rule
+	// as vsu_email_blocked(): the domain or any subdomain of it.
+	function blockedFor(input) {
+		var box = input.closest ? input.closest('[data-vsu-blocked]') : null;
+		var list = box ? box.getAttribute('data-vsu-blocked') : '';
+		var at = input.value.lastIndexOf('@');
+		if (!list || at < 0) { return ''; }
+		var dom = input.value.slice(at + 1).replace(/^\s+|\s+$/g, '').toLowerCase(), ds = list.split(',');
+		for (var i = 0; i < ds.length; i++) {
+			if (ds[i] && (dom === ds[i] || dom.slice(-ds[i].length - 1) === '.' + ds[i])) { return ds[i]; }
+		}
+		return '';
+	}
+	function isSignupEmail(el) {
+		return el && el.type === 'email' && el.form && !hasClass(el.form, 'vsu-chg-form') && !hasClass(el.form, 'vsu-change-form') && el.closest && el.closest('[data-vsu-blocked]');
+	}
+	function flag(input) {
+		var bad = blockedFor(input);
+		var lab = input.closest('label') || input;
+		var warn = lab.nextSibling && hasClass(lab.nextSibling, 'vsu-email-warn') ? lab.nextSibling : null;
+		if (bad && !warn) {
+			warn = document.createElement('p');
+			warn.className = 'vsu-email-warn';
+			warn.setAttribute('role', 'alert');
+			warn.textContent = input.closest('[data-vsu-blocked]').getAttribute('data-vsu-blocked-msg');
+			lab.parentNode.insertBefore(warn, lab.nextSibling); // A full-width line under the email box.
+		} else if (!bad && warn) {
+			warn.parentNode.removeChild(warn);
+		}
+		setClass(input, 'vsu-email-bad', !!bad);
+		if (input.setAttribute) { input.setAttribute('aria-invalid', bad ? 'true' : 'false'); }
+		return !!bad;
+	}
+	document.addEventListener('input', function (e) { if (isSignupEmail(e.target)) { flag(e.target); } });
+	document.addEventListener('submit', function (e) {
+		var email = e.target.querySelector ? e.target.querySelector('input[type=email]') : null;
+		if (isSignupEmail(email) && flag(email)) {
+			e.preventDefault();
+			email.focus();
+		}
+	}, true);
+
 	// Came here through a #vsu-su-… / #vsu-chg-… link: open it the JS way.
 	if (/^#vsu-(su|chg)-\d+$/.test(location.hash)) { show(location.hash.slice(1)); }
 })();
