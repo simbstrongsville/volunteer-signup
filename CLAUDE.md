@@ -191,6 +191,13 @@ bin/build-zip.sh
   `$GLOBALS['vsu_batch_confirming']` and sending one combined email with
   per-shift calendar and manage links. After that, everything is per signup.
 
+## Names on the signup page (0.6.0, Bob's request)
+
+- `vsu_shift_people_html()` (public.php) lists confirmed signups under each
+  shift (both layouts): name as typed, "×N", comment; `.vsu-people`, 0.8em,
+  muted. Setting `show_names` (on); the forms then say names and comments
+  show on the page. Never show emails or phone numbers here.
+
 ## Sender per signup group (0.4.0)
 
 - Term meta `vsu_from_name` / `vsu_from_email` on `vsu_group`, edited on
@@ -234,7 +241,9 @@ bin/build-zip.sh
 - Check-in Helpers land here after login. "Phone check-in" is in the
   Volunteers menu and on every roster. The concession-menu-board ⋯ menu
   shows "Volunteer check-in" through its `cmb_nav_links` filter (needs
-  menu board 0.11.1+).
+  menu board 0.11.1+). 0.6.0: the check-in page shows that same ⋯ menu
+  (`vsu_checkin_nav_button()` prints `cmb_nav_assets( 'vsu-checkin' )` and a
+  `[data-cmb-nav]` button in `.ci-bar`) when the menu board plugin is active.
 - No no-login link on purpose: the roster has names and phone numbers.
   Ask Bob before adding one.
 

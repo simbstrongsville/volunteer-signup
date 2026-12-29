@@ -94,7 +94,8 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await picks.nth(0).locator('input.vsu-tick').check();
   await picks.nth(2).locator('input.vsu-tick').check();
   await picks.nth(2).locator('select').selectOption('2');
-  await p.waitForTimeout(300);
+  await p.evaluate(() => window.scrollTo(0, 0)); // The bar hides while the form is on screen.
+  await p.waitForTimeout(400);
   ok(await p.locator('#vsu-bar').isVisible() && (await p.textContent('#vsu-bar-text')) === '2 shifts · 3 spots', 'bottom bar shows "2 shifts · 3 spots"');
   await p.screenshot({ path: SHOTS + '/multi-ticked-phone.png' });
   await p.click('#vsu-bar-go');
@@ -123,6 +124,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await a.fill('#user_login', 'helper'); await a.fill('#user_pass', 'helper'); await a.click('#wp-submit');
   await a.waitForURL(/vsu=checkin/);
   ok(true, 'check-in helper lands on the phone check-in page');
+  ok(await a.locator('.ci-bar [data-cmb-nav]').count() === 1, 'check-in page has the menu board ⋯ menu');
   await a.goto(BASE + '/wp-admin/admin.php?page=vsu-rosters');
   await a.locator('table a').first().click();
   await a.screenshot({ path: SHOTS + '/roster-phone.png', fullPage: true });

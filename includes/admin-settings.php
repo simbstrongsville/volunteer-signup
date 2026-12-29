@@ -30,6 +30,7 @@ function vsu_settings_page() {
 	echo '<h2>' . esc_html__( 'Signup page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
 		. $text( 'signup_page_url', __( 'Signup page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one signup group). Emails link here.', 'volunteer-signup' ), 'url' )
 		. $check( 'ask_phone', __( 'Phone number', 'volunteer-signup' ), __( 'Ask for a phone number (optional for the volunteer)', 'volunteer-signup' ) )
+		. $check( 'show_names', __( 'Show who signed up', 'volunteer-signup' ), __( 'List confirmed volunteers\' names and comments under each shift on the signup page (anyone can see the page)', 'volunteer-signup' ) )
 		. $check( 'multi_shift', __( 'Several shifts at once', 'volunteer-signup' ), __( 'Let people tick several shifts and sign up for all of them with one form and one confirmation email. Untick to go back to one form per shift.', 'volunteer-signup' ) )
 		. $check( 'ask_comment', __( 'Comment box', 'volunteer-signup' ), __( 'Show an optional comment box on the signup form', 'volunteer-signup' ) )
 		. $text( 'max_spots', __( 'Spots per signup', 'volunteer-signup' ), __( 'The most spots one person (one email) can take in a shift, e.g. a parent signing up with their kids. 1 = one spot each.', 'volunteer-signup' ), 'number', 'min="1" max="20"' )
@@ -145,7 +146,7 @@ add_action( 'admin_post_vsu_settings', function () {
 	$out['blast_batch']        = max( 1, min( 500, absint( $in['blast_batch'] ?? $d['blast_batch'] ) ) );
 	$out['reminder_days']      = implode( ',', array_map( 'vsu_fmt_hours', array_filter( array_map( 'floatval', explode( ',', (string) ( $in['reminder_days'] ?? '' ) ) ) ) ) );
 	$out['max_spots']          = max( 1, min( 20, absint( $in['max_spots'] ?? 1 ) ) );
-	foreach ( array( 'ask_phone', 'ask_comment', 'multi_shift', 'auto_release', 'blast_on_release' ) as $k ) {
+	foreach ( array( 'ask_phone', 'ask_comment', 'multi_shift', 'show_names', 'auto_release', 'blast_on_release' ) as $k ) {
 		$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 	}
 	$next                = sanitize_text_field( $in['next_release'] ?? '' );

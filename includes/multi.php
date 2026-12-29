@@ -66,7 +66,7 @@ function vsu_render_events_multi( $events, $show_description ) {
 	$out .= '</div>';
 	$out .= '<p class="vsu-multi-err" id="vsu-multi-err" role="alert"></p>';
 	$out .= '<p><button type="submit" class="vsu-button" id="vsu-multi-submit">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button></p>';
-	$out .= '<p class="vsu-small">' . esc_html__( 'We\'ll email you one link to confirm. Your spots are final once you click it.', 'volunteer-signup' ) . '</p>';
+	$out .= '<p class="vsu-small">' . esc_html( __( 'We\'ll email you one link to confirm. Your spots are final once you click it.', 'volunteer-signup' ) . vsu_public_names_note() ) . '</p>';
 	$out .= '</div>';
 
 	$out .= '<div class="vsu-bar" id="vsu-bar" hidden><span class="vsu-bar-text" id="vsu-bar-text"></span><button type="button" class="vsu-button vsu-button-sm" id="vsu-bar-go">' . esc_html__( 'Continue', 'volunteer-signup' ) . '</button></div>';
@@ -89,7 +89,7 @@ function vsu_render_shift_multi( $shift ) {
 
 	if ( $reason ) {
 		$note = $full ? '' : '<span class="vsu-shift-note">' . esc_html( $reason ) . '</span>';
-		return '<li class="vsu-shift vsu-shift-closed" id="vsu-shift-' . $id . '"><div class="vsu-shift-row"><span class="vsu-tick vsu-tick-off"></span>' . $main . $note . '</div></li>';
+		return '<li class="vsu-shift vsu-shift-closed" id="vsu-shift-' . $id . '"><div class="vsu-shift-row"><span class="vsu-tick vsu-tick-off"></span>' . $main . $note . '</div>' . vsu_shift_people_html( $shift ) . '</li>';
 	}
 	$max = min( max( 1, (int) vsu_setting( 'max_spots' ) ), $shift->left );
 	$sel = '';
@@ -102,7 +102,7 @@ function vsu_render_shift_multi( $shift ) {
 		$sel .= '</select></label>';
 	}
 	return '<li class="vsu-shift vsu-shift-pickable" id="vsu-shift-' . $id . '" data-name="' . esc_attr( $shift->name . ' (' . wp_date( 'M j', vsu_ts( $shift->start_at ) ) . ')' ) . '">'
-		. '<div class="vsu-shift-row"><label class="vsu-pick"><input type="checkbox" class="vsu-tick" name="pick[]" value="' . $id . '">' . $main . '</label>' . $sel . '</div></li>';
+		. '<div class="vsu-shift-row"><label class="vsu-pick"><input type="checkbox" class="vsu-tick" name="pick[]" value="' . $id . '">' . $main . '</label>' . $sel . '</div>' . vsu_shift_people_html( $shift ) . '</li>';
 }
 
 /* ---------- Form handler ---------- */

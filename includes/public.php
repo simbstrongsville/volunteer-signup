@@ -154,11 +154,35 @@ function vsu_render_shift( $shift ) {
 	$id = 'vsu-shift-' . (int) $shift->id;
 	if ( $reason ) {
 		$note = $full ? '' : '<span class="vsu-shift-note">' . esc_html( $reason ) . '</span>';
-		return '<li class="vsu-shift vsu-shift-closed" id="' . $id . '"><div class="vsu-shift-row">' . $row . $note . '</div></li>';
+		return '<li class="vsu-shift vsu-shift-closed" id="' . $id . '"><div class="vsu-shift-row">' . $row . $note . '</div>' . vsu_shift_people_html( $shift ) . '</li>';
 	}
 	return '<li class="vsu-shift" id="' . $id . '"><details class="vsu-signup"><summary class="vsu-shift-row">' . $row
 		. '<span class="vsu-button vsu-button-sm">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</span></summary>'
-		. vsu_render_form( $shift ) . '</details></li>';
+		. vsu_render_form( $shift ) . '</details>' . vsu_shift_people_html( $shift ) . '</li>';
+}
+
+/**
+ * Who is signed up (0.6.0, Bob's request): confirmed volunteers' names, spots
+ * and comments under the shift, in small text. Setting show_names.
+ */
+function vsu_shift_people_html( $shift ) {
+	if ( ! vsu_setting( 'show_names' ) ) {
+		return '';
+	}
+	$out = '';
+	foreach ( vsu_shift_signups( $shift->id, array( 'confirmed' ) ) as $p ) {
+		$sp      = vsu_signup_spots( $p );
+		$comment = trim( (string) $p->comment );
+		$out    .= '<li><span class="vsu-person">' . esc_html( $p->name ) . '</span>'
+			. ( $sp > 1 ? ' <span class="vsu-person-x">×' . $sp . '</span>' : '' )
+			. ( '' !== $comment ? ' <span class="vsu-person-note">– ' . esc_html( $comment ) . '</span>' : '' ) . '</li>';
+	}
+	return $out ? '<ul class="vsu-people" aria-label="' . esc_attr__( 'Signed up', 'volunteer-signup' ) . '">' . $out . '</ul>' : '';
+}
+
+/** Small note on the forms when names show on the page. */
+function vsu_public_names_note() {
+	return vsu_setting( 'show_names' ) ? ' ' . __( 'Your name and comment will show on this page.', 'volunteer-signup' ) : '';
 }
 
 function vsu_render_form( $shift ) {
@@ -190,7 +214,7 @@ function vsu_render_form( $shift ) {
 	}
 	$out .= '<button type="submit" class="vsu-button">' . esc_html__( 'Sign up', 'volunteer-signup' ) . '</button>';
 	$out .= '</div>';
-	$out .= '<p class="vsu-small">' . esc_html__( 'We\'ll email you a link to confirm. Your spot is final once you click it.', 'volunteer-signup' ) . '</p>';
+	$out .= '<p class="vsu-small">' . esc_html( __( 'We\'ll email you a link to confirm. Your spot is final once you click it.', 'volunteer-signup' ) . vsu_public_names_note() ) . '</p>';
 	return $out . '</form>';
 }
 

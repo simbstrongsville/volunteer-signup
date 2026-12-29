@@ -133,11 +133,12 @@ function vsu_checkin_page() {
 		. '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">'
 		. '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d4ed8">'
 		. '<title>' . esc_html( $title . ' – ' . __( 'Check-in', 'volunteer-signup' ) ) . '</title>'
-		. '<link rel="stylesheet" href="' . esc_url( VSU_URL . 'assets/checkin.css?ver=' . VSU_VERSION ) . '">'
-		. '</head><body class="vsu-ci">';
+		. '<link rel="stylesheet" href="' . esc_url( VSU_URL . 'assets/checkin.css?ver=' . VSU_VERSION ) . '">';
+	$nav = vsu_checkin_nav_button(); // Menu board's ⋯ menu, when that plugin is active.
+	echo '</head><body class="vsu-ci">';
 
 	if ( ! $event_id ) {
-		echo '<header class="ci-bar"><div class="ci-bar-title"><span class="ci-org">' . esc_html( $org ) . '</span><strong>' . esc_html__( 'Volunteer check-in', 'volunteer-signup' ) . '</strong></div></header><main class="ci-main">';
+		echo '<header class="ci-bar"><div class="ci-bar-title"><span class="ci-org">' . esc_html( $org ) . '</span><strong>' . esc_html__( 'Volunteer check-in', 'volunteer-signup' ) . '</strong></div>' . $nav . '</header><main class="ci-main">';
 		if ( ! $events ) {
 			echo '<p class="ci-empty">' . esc_html__( 'No events in the next week.', 'volunteer-signup' ) . '</p>';
 		}
@@ -173,7 +174,7 @@ function vsu_checkin_page() {
 	);
 	echo '<header class="ci-bar"><a class="ci-back" href="' . esc_url( vsu_checkin_url() ) . '" aria-label="' . esc_attr__( 'All events', 'volunteer-signup' ) . '">‹</a>'
 		. '<div class="ci-bar-title"><strong>' . esc_html( get_the_title( $event_id ) ) . '</strong><span class="ci-org">' . esc_html( wp_date( 'D, M j', vsu_ts( vsu_event_date( $event_id ) ) ) ) . '</span></div>'
-		. '<span class="ci-count" id="ci-count"></span></header>';
+		. '<span class="ci-count" id="ci-count"></span>' . $nav . '</header>';
 	echo '<div class="ci-tools"><input type="search" id="ci-search" placeholder="' . esc_attr__( 'Find a name…', 'volunteer-signup' ) . '" autocomplete="off">'
 		. '<button type="button" class="ci-btn" id="ci-add-open">' . esc_html__( '+ Walk-in', 'volunteer-signup' ) . '</button></div>';
 	echo '<div class="ci-toast" id="ci-toast" role="status" aria-live="polite"></div>';
@@ -248,6 +249,20 @@ add_action( 'wp_ajax_vsu_ci_add', function () {
  * Concession Menu Board (0.11.1+) has a ⋯ menu on its phone page and sales
  * tally; add "Volunteer check-in" there for people who can check in.
  */
+/**
+ * The concession-menu-board ⋯ menu (Menu board, Sales tally, Volunteer
+ * check-in, Log out) on the check-in page too (0.6.0, Bob's request). Prints
+ * that plugin's nav CSS/JS (call inside <head>) and returns the header
+ * button; '' when the menu board plugin isn't active.
+ */
+function vsu_checkin_nav_button() {
+	if ( ! function_exists( 'cmb_nav_assets' ) ) {
+		return '';
+	}
+	cmb_nav_assets( 'vsu-checkin' );
+	return '<button type="button" class="cmb-nav-btn" data-cmb-nav aria-haspopup="true" aria-expanded="false" aria-label="' . esc_attr__( 'Menu', 'volunteer-signup' ) . '">⋯</button>';
+}
+
 add_filter( 'cmb_nav_links', function ( $links ) {
 	if ( current_user_can( VSU_CAP_CHECKIN ) ) {
 		$links[] = array(

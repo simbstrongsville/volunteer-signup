@@ -323,4 +323,14 @@ $job = vsu_build_blast( 'Hi', 'x', array( $other ), null, 'release', (int) $g2['
 t_ok( count( $job['recipients'] ) === count( vsu_blast_recipients() ), 'release email still goes to everyone' );
 t_ok( (int) $g1['term_id'] === vsu_events_group( array( $m_ev ) ) && 0 === vsu_events_group( array( $m_ev, $other ) ), 'release blast uses the group when all new events share one' );
 
+// Names and comments under each shift (show_names).
+$html = do_shortcode( '[volunteer_signups]' );
+t_ok( false !== strpos( $html, 'Mia Multi' ) && false !== strpos( $html, 'Bringing a friend' ) && false !== strpos( $html, 'vsu-people' ), 'signup page lists confirmed names and comments' );
+$pend = vsu_upsert_volunteer( 'pend@example.com', 'Pending Person', '' );
+vsu_create_signup( vsu_event_shifts( $other )[1], $pend, 'pending' );
+t_ok( false === strpos( do_shortcode( '[volunteer_signups]' ), 'Pending Person' ), 'unconfirmed signups are not listed' );
+vsu_update_settings( array( 'show_names' => 0 ) );
+t_ok( false === strpos( do_shortcode( '[volunteer_signups]' ), 'Mia Multi' ), 'switch off: no names on the page' );
+vsu_update_settings( array( 'show_names' => 1 ) );
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

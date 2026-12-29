@@ -22,6 +22,7 @@ function vsu_settings_defaults() {
 		'ask_phone'          => 1,
 		'max_spots'          => 4,         // Most spots one signup (one email) can take in a shift; 1 = off.
 		'ask_comment'        => 1,         // Optional comment box on the form.
+		'show_names'         => 1,         // Names + comments of confirmed volunteers under each shift (0.6.0).
 		'multi_shift'        => 1,         // Tick several shifts, one form (includes/multi.php).
 		'blocked_domains'    => '',        // One per line; signups from these email domains are refused.
 		'auto_release'       => 1,
