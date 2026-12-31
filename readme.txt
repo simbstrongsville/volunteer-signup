@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -204,3 +204,6 @@ In the Sign up pop-up, the words "not final" in step 2 are underlined.
 
 == Volunteer Sign Up (0.9.0) ==
 If someone types an email address from one of the "Blocked email domains" (Volunteers > Settings), the sign up form now flags it right away: the email box turns red and the "please use a different email address" message shows under it. The form won't send until they change it. The site still checks again when the form is sent.
+
+== Volunteer Sign Up (0.10.0) ==
+On the phone check-in page, the menu is now a ☰ button at the top left, the same as on the menu board, sales tally and inventory pages. It needs Concession Menu Board 0.12.0 or newer, so update that plugin too.

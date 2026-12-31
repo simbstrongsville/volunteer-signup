@@ -141,7 +141,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await a.fill('#user_login', 'helper'); await a.fill('#user_pass', 'helper'); await a.click('#wp-submit');
   await a.waitForURL(/vsu=checkin/);
   ok(true, 'check-in helper lands on the phone check-in page');
-  ok(await a.locator('.ci-bar [data-cmb-nav]').count() === 1, 'check-in page has the menu board ⋯ menu');
+  ok(await a.locator('.ci-bar [data-cmb-nav]').count() === 1, 'check-in page has the menu board ☰ menu');
   await a.goto(BASE + '/wp-admin/admin.php?page=vsu-rosters');
   await a.locator('table a').first().click();
   await a.screenshot({ path: SHOTS + '/roster-phone.png', fullPage: true });

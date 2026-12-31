@@ -91,7 +91,7 @@ includes/
   blast.php            Blast recipients, queue + one-minute tick, unsubscribe
   public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
   multi.php            Several shifts at once: form, handler, batch emails and confirm
-  checkin.php          Phone/tablet check-in page ?vsu=checkin, its admin-ajax calls, menu board ⋯ link
+  checkin.php          Phone/tablet check-in page ?vsu=checkin, its admin-ajax calls, menu board ☰ link
   cron.php             15-minute cron: expire holds, reminders, auto release
   updater.php          GitHub release updates
   admin.php            Menu, notices, events list columns, "Copy with shifts"
@@ -297,11 +297,12 @@ bin/build-zip.sh
   `vsu_checkin`); each returns the whole event so devices stay in step, and
   the page polls every 15 s while visible.
 - Check-in Helpers land here after login. "Phone check-in" is in the
-  Volunteers menu and on every roster. The concession-menu-board ⋯ menu
+  Volunteers menu and on every roster. The concession-menu-board ☰ menu
   shows "Volunteer check-in" through its `cmb_nav_links` filter (needs
-  menu board 0.11.1+). 0.6.0: the check-in page shows that same ⋯ menu
-  (`vsu_checkin_nav_button()` prints `cmb_nav_assets( 'vsu-checkin' )` and a
-  `[data-cmb-nav]` button in `.ci-bar`) when the menu board plugin is active.
+  menu board 0.11.1+). 0.10.0: the check-in page has that
+  same ☰ button first in `.ci-bar`, left (`vsu_checkin_nav_button()`), when the
+  menu board plugin is 0.12.0 or newer. The menu board's Concessions Lead role
+  (0.12.0) carries `vsu_checkin`.
 - No no-login link on purpose: the roster has names and phone numbers.
   Ask Bob before adding one.
 
