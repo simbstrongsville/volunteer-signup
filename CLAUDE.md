@@ -290,13 +290,15 @@ bin/build-zip.sh
   come back. One event dated today opens by itself.
 - Bottom tabs like the inventory page (0.11.0, Bob's request): Past, Today,
   Upcoming (`&tab=`, `&pg=`; `vsu_checkin_events()`). Always starts on
-  Today; with nothing today it shows the next event. Upcoming events are view-only (also refused by the server) and
-  show spots filled; past ones ask before a check-in. Same green as the
+  Today; with nothing today it shows the next event. Upcoming events have no
+  check-in (also refused by the server) and show spots filled; past ones ask before a check-in. Same green as the
   inventory page. Log out only shows here when there's no ☰ menu.
 - One big row per volunteer: tap = check in (saved time and user, same as
   the roster), tap again + confirm = undo. Unconfirmed signups are listed
-  greyed; checking one in confirms it. Search, "+ Walk-in" dialog
-  (`vsu_add_walkin()`, shared with the roster), phone icon = tel: link.
+  greyed; checking one in confirms it. Search, "+ Add" dialog
+  (`vsu_add_walkin()`, shared with the roster; 0.12.0, Bob's request: also on
+  upcoming events, signed up but not checked in; today a tick decides; staff may
+  overbook; no email is sent), phone icon = tel: link.
 - admin-ajax actions `vsu_ci_data`, `vsu_ci_toggle`, `vsu_ci_add` (nonce
   `vsu_checkin`); each returns the whole event so devices stay in step, and
   the page polls every 15 s while visible.

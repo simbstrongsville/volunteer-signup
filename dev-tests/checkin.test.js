@@ -39,6 +39,13 @@ for ( $n = 1; $n <= 35; $n++ ) {
 
 (async () => {
   const browser = await chromium.launch();
+  const add = async (p, name, email, shift, more) => {
+    await p.click('#ci-add-open');
+    await p.fill('#ci-add-form input[name=name]', name); await p.fill('#ci-add-form input[name=email]', email);
+    await p.selectOption('#ci-add-shift', { index: shift });
+    if (more) await more();
+    await p.click('#ci-add-go'); await p.waitForSelector('.ci-person:has-text("' + name + '")');
+  };
   const login = async (ctx) => {
     const p = await ctx.newPage();
     await p.goto(BASE + '/?vsu=checkin');
@@ -83,10 +90,17 @@ for ( $n = 1; $n <= 35; $n++ ) {
   await p.fill('#ci-add-form input[name=name]', 'Walk In Person');
   await p.fill('#ci-add-form input[name=email]', 'walkin@example.com');
   await p.selectOption('#ci-add-shift', { index: 1 });
+  await p.uncheck('#ci-add-form [name=checkin]');
+  ok((await p.textContent('#ci-add-go')) === 'Add', 'button says Add when not checking in');
+  await p.check('#ci-add-form [name=checkin]');
+  ok((await p.textContent('#ci-add-go')) === 'Add and check in', 'button says Add and check in');
   await p.screenshot({ path: SHOTS + '/checkin-walkin-phone.png' });
   await p.click('#ci-add-form button[type=submit]');
   await p.waitForSelector('.ci-person:has-text("Walk In Person").ci-in');
   ok(true, 'walk-in added and checked in');
+
+  await add(p, 'Later Today', 'later@example.com', 0, async () => { await p.uncheck('#ci-add-form [name=checkin]'); });
+  ok(await p.locator('.ci-person:has-text("Later Today"):not(.ci-in)').count() === 1, 'today without the tick: on the roster, not checked in');
 
   await t.waitForSelector('.ci-person:has-text("Walk In Person")', { timeout: 20000 });
   ok(true, 'tablet picks up the walk-in within 15 s');
@@ -106,16 +120,33 @@ for ( $n = 1; $n <= 35; $n++ ) {
   ok(await p.locator('text=Log out').count() === 0, 'no Log out link (menu board menu is there)');
   await p.screenshot({ path: SHOTS + '/checkin-upcoming-phone.png' });
   await p.click('.ci-events a'); await p.waitForSelector('.ci-person');
-  ok(await p.locator('.ci-person').count() === 5 && await p.locator('button.ci-tap').count() === 0 && await p.locator('#ci-add-open').count() === 0, 'upcoming event is view-only');
+  ok(await p.locator('.ci-person').count() === 5 && await p.locator('button.ci-tap').count() === 0, 'upcoming event has no check-in');
   ok((await p.textContent('#ci-count')) === '5 of 15 filled', 'header counts spots filled');
   ok((await p.textContent('.ci-tabs [aria-current]')) === 'Upcoming', 'Upcoming stays marked');
   await p.screenshot({ path: SHOTS + '/checkin-upcoming-event-phone.png' });
   const early = await p.evaluate(async () => {
     const C = window.VSU_CI, id = C.data.shifts[0].people[0].id, sh = C.data.shifts[0].id;
     const send = async (q) => (await (await fetch(C.ajax, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q + '&nonce=' + C.nonce })).json()).success;
-    return [await send('action=vsu_ci_toggle&on=1&signup=' + id), await send('action=vsu_ci_add&name=A&email=a@example.com&shift=' + sh)];
+    return [await send('action=vsu_ci_toggle&on=1&signup=' + id), await send('action=vsu_ci_add&name=Jamie Early&email=a@example.com&shift=' + sh)];
   });
-  ok(!early[0] && !early[1], 'server refuses early check-in and walk-in');
+  ok(!early[0] && early[1], 'server refuses early check-in, allows adding');
+  await p.reload(); await p.waitForSelector('.ci-person');
+  ok(await p.locator('.ci-in').count() === 0, 'added ahead of time is never checked in');
+  wp("delete_option( 'vsu_dev_mails' );");
+  await add(p, 'Morgan Ahead', 'morgan.ahead@example.com', 2, async () => {
+    ok(await p.locator('#ci-add-form [name=checkin]').count() === 0, 'no check-in tick before the day');
+    await p.selectOption('#ci-add-form [name=spots]', '2');
+    await p.screenshot({ path: SHOTS + '/checkin-add-upcoming-phone.png' });
+  });
+  ok((await p.locator('.ci-person', { hasText: 'Morgan Ahead' }).innerText()).includes('×2'), 'added to an upcoming shift with 2 spots');
+  await p.screenshot({ path: SHOTS + '/checkin-upcoming-added-phone.png' });
+  ok(wp("echo count( (array) get_option( 'vsu_dev_mails', array() ) );").trim() === '0', 'no email sent');
+  await p.click('#ci-add-open');
+  await p.fill('#ci-add-form input[name=name]', 'Morgan Ahead'); await p.fill('#ci-add-form input[name=email]', 'morgan.ahead@example.com');
+  await p.selectOption('#ci-add-shift', { index: 2 });
+  await p.click('#ci-add-go'); await p.waitForFunction(() => document.querySelector('#ci-add-err').textContent);
+  ok((await p.textContent('#ci-add-err')).includes('already on this shift'), 'adding twice says so');
+  await p.click('#ci-add-cancel');
   await p.click('.ci-back');
   ok(await p.locator('.ci-events li').count() === 4, 'back arrow returns to Upcoming');
 
@@ -125,6 +156,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
   await p.screenshot({ path: SHOTS + '/checkin-past-phone.png' });
   await p.click('text=Older events');
   ok(await p.locator('.ci-events li').count() === 5, 'second page of past events');
+  ok(await p.locator('text=Full rosters').count() === 0, 'no Full rosters link');
   await p.click('text=‹ Back'); await p.click('.ci-events a'); await p.waitForSelector('.ci-person');
   await p.screenshot({ path: SHOTS + '/checkin-past-event-phone.png' });
   let asked = '';

@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -214,3 +214,10 @@ Phone check-in page:
 - The page starts on Today, and today's event still opens by itself. If there's no event today, it shows the next one.
 - Check-in and walk-ins open on the day of the event. On a past event you can still check someone in, after an "are you sure?".
 - The page is now the same green as the inventory page, and the Log out link at the bottom is gone (it's in the ☰ menu).
+
+== Volunteer Sign Up (0.12.0) ==
+Phone check-in page:
+- "+ Walk-in" is now "+ Add", and it's on upcoming events too. Type a name and email, pick the shift and how many spots, and they're on the roster right away, with no confirm email to click. They still get the usual reminders.
+- On today's event, tick "They're here now, check them in" or leave it off to just put them on the roster. It starts ticked from an hour before the first shift.
+- You can add someone to a full shift. The list of shifts shows which ones are full.
+- The "Full rosters" link on the Past tab is gone. Rosters are still in WordPress under Volunteers.

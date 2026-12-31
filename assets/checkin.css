@@ -77,3 +77,5 @@ div.ci-tap:active { background: transparent; }
 .ci-tabs a[aria-current] { color: #fff; font-weight: 700; }
 .ci-tabs a[aria-current] .ci-ico { background: #3d7a4d; }
 .ci-next { margin: 18px 2px 8px; font-size: 15px; color: #4b5563; }
+.ci-dialog .ci-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ci-dialog .ci-tick input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: #2a5335; }

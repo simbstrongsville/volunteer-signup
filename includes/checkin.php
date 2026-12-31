@@ -6,9 +6,9 @@
  *
  * Tabs at the bottom: Past, Today, Upcoming. Starts on Today, whose event
  * opens by itself; with nothing today it shows the next one. Upcoming events only show who has
- * signed up: no check-in or walk-ins before the day. Each
+ * signed up and let you add people: no check-in before the day. Each
  * volunteer is one big row: tap to check in (time saved, like the roster),
- * tap again to undo. Search box, per-shift counts, "Add walk-in" form.
+ * tap again to undo. Search box, per-shift counts, "+ Add" form.
  * Talks to admin-ajax (vsu_ci_data / vsu_ci_toggle / vsu_ci_add) and
  * refreshes every 15 s so several phones at the stand stay in step.
  * Unconfirmed signups are listed too; checking one in confirms it, since
@@ -141,6 +141,7 @@ function vsu_checkin_data( $event_id ) {
 			'name'   => $sh->name,
 			'time'   => vsu_fmt_span_short( $sh->start_at, $sh->end_at ),
 			'spots'  => $sh->spots,
+			'soon'   => vsu_ts( $sh->start_at ) - vsu_ts( vsu_now() ) <= HOUR_IN_SECONDS, // Someone added now is probably at the stand.
 			'over'   => vsu_ts( $sh->end_at ) < vsu_ts( vsu_now() ),
 			'people' => $people,
 		);
@@ -242,9 +243,6 @@ function vsu_checkin_page() {
 		if ( $more ) {
 			$foot[] = '<a href="' . esc_url( add_query_arg( 'pg', $page + 1, vsu_checkin_url( 0, $tab ) ) ) . '">' . ( 'past' === $tab ? esc_html__( 'Older events ›', 'volunteer-signup' ) : esc_html__( 'Later events ›', 'volunteer-signup' ) ) . '</a>';
 		}
-		if ( 'past' === $tab ) {
-			$foot[] = '<a href="' . esc_url( admin_url( 'admin.php?page=vsu-rosters' ) ) . '">' . esc_html__( 'Full rosters', 'volunteer-signup' ) . '</a>';
-		}
 		if ( ! $nav ) { // Log out is in the ☰ menu; without that menu it has to be here.
 			$foot[] = '<a href="' . esc_url( wp_logout_url( vsu_checkin_url() ) ) . '">' . esc_html__( 'Log out', 'volunteer-signup' ) . '</a>';
 		}
@@ -266,7 +264,11 @@ function vsu_checkin_page() {
 			'nomatch'  => __( 'No one by that name.', 'volunteer-signup' ),
 			'unconf'   => __( 'not confirmed', 'volunteer-signup' ),
 			'of'       => __( '%1$d of %2$d checked in', 'volunteer-signup' ),
-			'added'    => __( 'Added and checked in %s.', 'volunteer-signup' ),
+			'added'    => __( 'Added %s.', 'volunteer-signup' ),
+			'addedin'  => __( 'Added and checked in %s.', 'volunteer-signup' ),
+			'add'      => __( 'Add', 'volunteer-signup' ),
+			'addin'    => __( 'Add and check in', 'volunteer-signup' ),
+			'full'     => __( 'full', 'volunteer-signup' ),
 			'tapin'    => __( 'Tap to check in', 'volunteer-signup' ),
 			'filled'   => __( '%1$d of %2$d filled', 'volunteer-signup' ),
 			'late'     => __( 'This event is over. Check in %s anyway?', 'volunteer-signup' ),
@@ -278,16 +280,24 @@ function vsu_checkin_page() {
 		. '<div class="ci-bar-title"><strong>' . esc_html( get_the_title( $event_id ) ) . '</strong><span class="ci-org">' . esc_html( vsu_checkin_date( vsu_event_date( $event_id ) ) ) . '</span></div>'
 		. '<span class="ci-count" id="ci-count"></span></header>';
 	echo '<div class="ci-tools"><input type="search" id="ci-search" placeholder="' . esc_attr__( 'Find a name…', 'volunteer-signup' ) . '" autocomplete="off">'
-		. ( 'upcoming' === $tab ? '' : '<button type="button" class="ci-btn" id="ci-add-open">' . esc_html__( '+ Walk-in', 'volunteer-signup' ) . '</button>' ) . '</div>';
+		. '<button type="button" class="ci-btn" id="ci-add-open">' . esc_html__( '+ Add', 'volunteer-signup' ) . '</button></div>';
+	$max   = max( 1, (int) vsu_setting( 'max_spots' ) );
+	$spots = '';
+	for ( $i = 1; $i <= $max; $i++ ) {
+		$spots .= '<option>' . $i . '</option>';
+	}
 	echo '<div class="ci-toast" id="ci-toast" role="status" aria-live="polite"></div>';
 	echo '<main class="ci-main" id="ci-list"></main>';
-	echo '<dialog class="ci-dialog" id="ci-add"><form method="dialog" id="ci-add-form"><h2>' . esc_html__( 'Add a walk-in', 'volunteer-signup' ) . '</h2>'
+	echo '<dialog class="ci-dialog" id="ci-add"><form method="dialog" id="ci-add-form"><h2>' . esc_html__( 'Add a volunteer', 'volunteer-signup' ) . '</h2>'
 		. '<label>' . esc_html__( 'Name', 'volunteer-signup' ) . '<input name="name" required autocomplete="off"></label>'
-		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input name="email" type="email" required autocomplete="off"><small>' . esc_html__( 'So their hours are counted.', 'volunteer-signup' ) . '</small></label>'
+		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input name="email" type="email" required autocomplete="off"><small>' . esc_html__( 'For reminders and to count their hours.', 'volunteer-signup' ) . '</small></label>'
 		. '<label>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '<input name="phone" type="tel" autocomplete="off"></label>'
 		. '<label>' . esc_html__( 'Shift', 'volunteer-signup' ) . '<select name="shift" id="ci-add-shift"></select></label>'
+		. ( $max > 1 ? '<label>' . esc_html__( 'Spots', 'volunteer-signup' ) . '<select name="spots">' . $spots . '</select></label>' : '' )
+		// Today it's a choice; before the day never, on a past event always.
+		. ( 'today' === $tab ? '<label class="ci-tick"><input type="checkbox" name="checkin" value="1"> ' . esc_html__( 'They\'re here now, check them in', 'volunteer-signup' ) . '</label>' : '' )
 		. '<p class="ci-err" id="ci-add-err"></p>'
-		. '<div class="ci-dialog-btns"><button type="button" class="ci-btn ci-btn-plain" id="ci-add-cancel">' . esc_html__( 'Cancel', 'volunteer-signup' ) . '</button><button type="submit" class="ci-btn ci-btn-primary">' . esc_html__( 'Add and check in', 'volunteer-signup' ) . '</button></div></form></dialog>';
+		. '<div class="ci-dialog-btns"><button type="button" class="ci-btn ci-btn-plain" id="ci-add-cancel">' . esc_html__( 'Cancel', 'volunteer-signup' ) . '</button><button type="submit" class="ci-btn ci-btn-primary" id="ci-add-go"></button></div></form></dialog>';
 	echo vsu_checkin_tabs_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<script>window.VSU_CI=' . wp_json_encode( $boot ) . ';</script>';
 	echo '<script src="' . esc_url( VSU_URL . 'assets/checkin.js?ver=' . VSU_VERSION ) . '"></script>';
@@ -341,13 +351,22 @@ add_action( 'wp_ajax_vsu_ci_add', function () {
 	if ( ! $shift ) {
 		wp_send_json_error( array( 'message' => __( 'Pick a shift.', 'volunteer-signup' ) ), 400 );
 	}
-	if ( 'upcoming' === vsu_checkin_when( $shift->event_id ) ) {
-		wp_send_json_error( array( 'message' => __( 'Check-in opens on the day of the event.', 'volunteer-signup' ) ), 400 );
-	}
+	$when    = vsu_checkin_when( $shift->event_id );
+	$checkin = 'past' === $when || ( 'today' === $when && ! empty( $_POST['checkin'] ) );
+	$spots   = max( 1, min( max( 1, (int) vsu_setting( 'max_spots' ) ), absint( $_POST['spots'] ?? 1 ) ) );
 	if ( '' === $name || ! is_email( $email ) ) {
 		wp_send_json_error( array( 'message' => __( 'Enter a name and a valid email.', 'volunteer-signup' ) ), 400 );
 	}
-	$new = vsu_add_walkin( $shift, $name, $email, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ), true );
+	$vol  = vsu_get_volunteer_by_email( $email );
+	$have = $vol ? vsu_find_active_signup( $vol->id, $shift->id ) : null;
+	if ( $have ) {
+		if ( 'confirmed' === $have->status && ( ! $checkin || $have->checked_in_at ) ) {
+			/* translators: %s: name */
+			wp_send_json_error( array( 'message' => sprintf( __( '%s is already on this shift with that email.', 'volunteer-signup' ), $vol->name ) ), 400 );
+		}
+		$spots = max( $spots, vsu_signup_spots( $have ) ); // Don't shrink what they signed up for.
+	}
+	$new = vsu_add_walkin( $shift, $name, $email, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ), $checkin, $spots );
 	if ( is_wp_error( $new ) ) {
 		wp_send_json_error( array( 'message' => $new->get_error_message() ), 400 );
 	}

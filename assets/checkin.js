@@ -80,14 +80,6 @@
 			}
 		}
 		if (q && !shown) { list.appendChild(el('p', 'ci-empty', t.nomatch)); }
-		var sel = document.getElementById('ci-add-shift');
-		if (sel && !sel.options.length) {
-			for (var s = 0; s < data.shifts.length; s++) {
-				var o = el('option', '', data.shifts[s].name + ' (' + data.shifts[s].time + ')');
-				o.value = data.shifts[s].id;
-				sel.appendChild(o);
-			}
-		}
 	}
 
 	function row(p, sh) {
@@ -155,32 +147,54 @@
 	setInterval(refresh, 15000);
 	document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
 
-	// Walk-ins.
+	// Adding people. Upcoming: signed up only. Today: a tick for "they're here".
+	// Past: always checked in.
+	function checksIn() {
+		var c = form.elements.checkin;
+		return data.event.when === 'past' || !!(c && c.checked);
+	}
+	function label() { document.getElementById('ci-add-go').textContent = checksIn() ? t.addin : t.add; }
+	function shiftOptions() {
+		var sel = document.getElementById('ci-add-shift');
+		sel.innerHTML = '';
+		for (var s = 0; s < data.shifts.length; s++) {
+			var sh = data.shifts[s], taken = 0;
+			for (var i = 0; i < sh.people.length; i++) { if (sh.people[i].confirmed) { taken += sh.people[i].spots || 1; } }
+			var o = el('option', '', sh.name + ' (' + sh.time + ')' + (taken >= sh.spots ? ', ' + t.full : ''));
+			o.value = sh.id;
+			sel.appendChild(o);
+		}
+	}
 	var dlg = document.getElementById('ci-add');
 	var form = document.getElementById('ci-add-form');
 	var err = document.getElementById('ci-add-err');
-	var addOpen = document.getElementById('ci-add-open'); // Not there for upcoming events.
-	if (addOpen) { addOpen.addEventListener('click', function () {
+	document.getElementById('ci-add-open').addEventListener('click', function () {
 		err.textContent = '';
 		form.reset();
+		shiftOptions();
+		if (form.elements.checkin) {
+			form.elements.checkin.checked = data.shifts.some(function (s) { return s.soon; });
+		}
+		label();
 		if (search.value && form.elements.name) { form.elements.name.value = search.value; }
 		if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
 		form.elements.name.focus();
-	}); }
+	});
+	form.addEventListener('change', label);
 	document.getElementById('ci-add-cancel').addEventListener('click', function () {
 		if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
 	});
 	form.addEventListener('submit', function (e) {
 		e.preventDefault();
-		var f = form.elements, name = f.name.value;
+		var f = form.elements, name = f.name.value, isIn = checksIn();
 		err.textContent = '';
-		post('vsu_ci_add', { name: name, email: f.email.value, phone: f.phone.value, shift: f.shift.value }, function (e2, fresh) {
+		post('vsu_ci_add', { name: name, email: f.email.value, phone: f.phone.value, shift: f.shift.value, spots: f.spots ? f.spots.value : 1, checkin: isIn ? 1 : '' }, function (e2, fresh) {
 			if (e2) { err.textContent = e2; return; }
 			if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
 			data = fresh;
 			search.value = '';
 			render();
-			say(fmt(t.added, name));
+			say(fmt(isIn ? t.addedin : t.added, name));
 		});
 	});
 
