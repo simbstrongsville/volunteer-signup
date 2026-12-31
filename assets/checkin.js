@@ -47,7 +47,9 @@
 
 	function render() {
 		var q = (search.value || '').toLowerCase().replace(/^\s+|\s+$/g, '');
-		count.textContent = fmt(t.of, data['in'], data.total);
+		var future = data.event.when === 'upcoming', spots = 0;
+		for (var n = 0; n < data.shifts.length; n++) { spots += data.shifts[n].spots; }
+		count.textContent = future ? fmt(t.filled, data.total, spots) : fmt(t.of, data['in'], data.total);
 		list.innerHTML = '';
 		var shown = 0;
 		for (var i = 0; i < data.shifts.length; i++) {
@@ -68,7 +70,7 @@
 				shown++;
 				ul.appendChild(row(p, sh));
 			}
-			tally.textContent = inCount + '/' + conf;
+			tally.textContent = future ? fmt(t.filled, conf, sh.spots) : inCount + '/' + conf;
 			if (!sh.people.length && !q) {
 				ul.appendChild(el('li', 'ci-none', t.none));
 			}
@@ -90,20 +92,24 @@
 
 	function row(p, sh) {
 		var li = el('li', 'ci-person' + (p.checked ? ' ci-in' : '') + (busy[p.id] ? ' ci-busy' : '') + (!p.confirmed ? ' ci-unconf' : ''));
-		var b = el('button', 'ci-tap');
-		b.type = 'button';
-		b.setAttribute('aria-pressed', p.checked ? 'true' : 'false');
-		b.appendChild(el('span', 'ci-check', p.checked ? '✓' : ''));
+		var future = data.event.when === 'upcoming'; // Only a list until the day itself.
+		var b = el(future ? 'div' : 'button', 'ci-tap');
+		if (!future) {
+			b.type = 'button';
+			b.setAttribute('aria-pressed', p.checked ? 'true' : 'false');
+			b.appendChild(el('span', 'ci-check', p.checked ? '✓' : ''));
+		}
 		var who = el('span', 'ci-who');
 		var nm = el('span', 'ci-name', p.name);
 		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' ×' + p.spots)); }
 		who.appendChild(nm);
 		if (p.comment) { who.appendChild(el('span', 'ci-comment', p.comment)); }
 		var sub = p.checked ? p.at : (sh.over ? t.noshow : t.tapin);
-		if (!p.confirmed && !p.checked) { sub += ' · ' + t.unconf; }
+		if (future) { sub = p.confirmed ? t.signedup : t.unconf; }
+		else if (!p.confirmed && !p.checked) { sub += ' · ' + t.unconf; }
 		who.appendChild(el('span', 'ci-sub' + (!p.checked && sh.over ? ' ci-late' : ''), sub));
 		b.appendChild(who);
-		b.addEventListener('click', function () { toggle(p); });
+		if (!future) { b.addEventListener('click', function () { toggle(p); }); }
 		li.appendChild(b);
 		if (p.phone) {
 			var a = el('a', 'ci-call', '☎');
@@ -118,6 +124,8 @@
 		if (busy[p.id]) { return; }
 		var on = !p.checked;
 		if (!on && !window.confirm(fmt(t.undo, p.name))) { return; }
+		// Someone looking through old events shouldn't check people in by accident.
+		if (on && data.event.when === 'past' && !window.confirm(fmt(t.late, p.name))) { return; }
 		busy[p.id] = true;
 		p.checked = on; // Show it at once; the answer corrects it if needed.
 		p.at = on ? new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -151,13 +159,14 @@
 	var dlg = document.getElementById('ci-add');
 	var form = document.getElementById('ci-add-form');
 	var err = document.getElementById('ci-add-err');
-	document.getElementById('ci-add-open').addEventListener('click', function () {
+	var addOpen = document.getElementById('ci-add-open'); // Not there for upcoming events.
+	if (addOpen) { addOpen.addEventListener('click', function () {
 		err.textContent = '';
 		form.reset();
 		if (search.value && form.elements.name) { form.elements.name.value = search.value; }
 		if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
 		form.elements.name.focus();
-	});
+	}); }
 	document.getElementById('ci-add-cancel').addEventListener('click', function () {
 		if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
 	});

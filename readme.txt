@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -207,3 +207,10 @@ If someone types an email address from one of the "Blocked email domains" (Volun
 
 == Volunteer Sign Up (0.10.0) ==
 On the phone check-in page, the menu is now a ☰ button at the top left, the same as on the menu board, sales tally and inventory pages. It needs Concession Menu Board 0.12.0 or newer, so update that plugin too.
+
+== Volunteer Sign Up (0.11.0) ==
+Phone check-in page:
+- New tabs at the bottom: Past, Today and Upcoming. Upcoming lists every event ahead with how many spots are filled; tap one to see who has signed up. Past lists older events, newest first, with who was checked in and who didn't show.
+- The page starts on Today, and today's event still opens by itself. If there's no event today, it shows the next one.
+- Check-in and walk-ins open on the day of the event. On a past event you can still check someone in, after an "are you sure?".
+- The page is now the same green as the inventory page, and the Log out link at the bottom is gone (it's in the ☰ menu).

@@ -21,6 +21,20 @@ $sh = vsu_event_shifts( $id );
 foreach ( array( 'Casey Morgan', 'Drew Allen', 'Jamie Fox', 'Pat Kim', 'Robin Diaz' ) as $i => $n ) {
   $v = vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $n ) ) . '@example.com', $n, '440-555-02' . ( 10 + $i ) );
   vsu_create_signup( $sh[ $i % 2 ], $v, 3 === $i ? 'pending' : 'confirmed', 'web' );
+}
+// 35 past events; the newest one has a check-in and a no-show.
+for ( $n = 1; $n <= 35; $n++ ) {
+  $id = wp_insert_post( array( 'post_type' => 'vsu_event', 'post_status' => 'publish', 'post_title' => 'Past game ' . $n ) );
+  $d = substr( vsu_add_days( vsu_today() . ' 12:00:00', -7 * $n ), 0, 10 );
+  update_post_meta( $id, '_vsu_date', $d );
+  if ( 1 === $n ) {
+    vsu_save_shift_rows( $id, $d, array( array( 'name' => 'Varsity Game', 'start' => '19:00', 'end' => '21:00', 'spots' => 4 ) ) );
+    $sh = vsu_event_shifts( $id );
+    foreach ( array( 'Casey Morgan', 'Drew Allen' ) as $i => $name ) {
+      $s = vsu_create_signup( $sh[0], vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $name ) ) . '@example.com', $name ), 'confirmed', 'web' );
+      if ( ! $i ) { vsu_check_in( is_object( $s ) ? $s->id : $s, 1 ); }
+    }
+  }
 }`);
 
 (async () => {
@@ -81,7 +95,50 @@ foreach ( array( 'Casey Morgan', 'Drew Allen', 'Jamie Fox', 'Pat Kim', 'Robin Di
   ok(out.trim() === '2', 'database has 2 check-ins with who did them');
 
   await p.goto(BASE + '/?vsu=checkin&event=999999');
-  ok(await p.locator('.ci-events').count() === 1, 'bad event id shows the event list');
+  ok((await p.textContent('.ci-tabs [aria-current]')) === 'Today', 'bad event id falls back to Today');
+
+  // Tabs.
+  ok((await p.locator('.ci-tabs a').allTextContents()).join() === 'Past,Today,Upcoming', 'three tabs');
+  ok(await p.locator('.ci-back').count() === 0, "no back arrow on the day's only event");
+  await p.click('.ci-tabs >> text=Upcoming');
+  const up = await p.locator('.ci-events li').allInnerTexts();
+  ok(up.length === 4 && up[0].includes('Berea-Midpark') && up[0].includes('5 of 15 spots filled'), 'upcoming, soonest first, spots filled: ' + up.length + ' ' + up[0].replace(/\n/g, ' | '));
+  ok(await p.locator('text=Log out').count() === 0, 'no Log out link (menu board menu is there)');
+  await p.screenshot({ path: SHOTS + '/checkin-upcoming-phone.png' });
+  await p.click('.ci-events a'); await p.waitForSelector('.ci-person');
+  ok(await p.locator('.ci-person').count() === 5 && await p.locator('button.ci-tap').count() === 0 && await p.locator('#ci-add-open').count() === 0, 'upcoming event is view-only');
+  ok((await p.textContent('#ci-count')) === '5 of 15 filled', 'header counts spots filled');
+  ok((await p.textContent('.ci-tabs [aria-current]')) === 'Upcoming', 'Upcoming stays marked');
+  await p.screenshot({ path: SHOTS + '/checkin-upcoming-event-phone.png' });
+  const early = await p.evaluate(async () => {
+    const C = window.VSU_CI, id = C.data.shifts[0].people[0].id, sh = C.data.shifts[0].id;
+    const send = async (q) => (await (await fetch(C.ajax, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q + '&nonce=' + C.nonce })).json()).success;
+    return [await send('action=vsu_ci_toggle&on=1&signup=' + id), await send('action=vsu_ci_add&name=A&email=a@example.com&shift=' + sh)];
+  });
+  ok(!early[0] && !early[1], 'server refuses early check-in and walk-in');
+  await p.click('.ci-back');
+  ok(await p.locator('.ci-events li').count() === 4, 'back arrow returns to Upcoming');
+
+  await p.click('.ci-tabs >> text=Past');
+  let past = await p.locator('.ci-events li').allInnerTexts();
+  ok(past.length === 30 && past[0].includes('Past game 1') && past[0].includes('1 of 2 checked in'), 'past, newest first: ' + past[0].replace(/\n/g, ' | '));
+  await p.screenshot({ path: SHOTS + '/checkin-past-phone.png' });
+  await p.click('text=Older events');
+  ok(await p.locator('.ci-events li').count() === 5, 'second page of past events');
+  await p.click('text=‹ Back'); await p.click('.ci-events a'); await p.waitForSelector('.ci-person');
+  await p.screenshot({ path: SHOTS + '/checkin-past-event-phone.png' });
+  let asked = '';
+  p.once('dialog', d => { asked = d.message(); d.dismiss(); });
+  await p.locator('.ci-person:not(.ci-in) .ci-tap').click();
+  await p.waitForTimeout(300);
+  ok(asked.includes('is over') && await p.locator('.ci-in').count() === 1, 'past event asks before checking in');
+
+  await t.goto(BASE + '/?vsu=checkin&tab=upcoming');
+  await t.screenshot({ path: SHOTS + '/checkin-upcoming-tablet.png' });
+
+  wp("foreach ( vsu_checkin_events( 'today' ) as $id ) wp_trash_post( $id );");
+  await p.goto(BASE + '/?vsu=checkin');
+  ok((await p.textContent('.ci-main')).includes('No event today') && await p.locator('.ci-events li').count() === 1 && (await p.textContent('.ci-tabs [aria-current]')) === 'Today', 'nothing today: says so and shows the next event');
   await p.screenshot({ path: SHOTS + '/checkin-events-phone.png' });
 
   await browser.close();

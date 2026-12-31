@@ -4,7 +4,9 @@
  * /?vsu=checkin (optionally &event=<id>). Signed-in users with vsu_checkin
  * only; anyone else is sent to the WordPress login and comes straight back.
  *
- * Opens today's event (or lists today's / the next few days' events). Each
+ * Tabs at the bottom: Past, Today, Upcoming. Starts on Today, whose event
+ * opens by itself; with nothing today it shows the next one. Upcoming events only show who has
+ * signed up: no check-in or walk-ins before the day. Each
  * volunteer is one big row: tap to check in (time saved, like the roster),
  * tap again to undo. Search box, per-shift counts, "Add walk-in" form.
  * Talks to admin-ajax (vsu_ci_data / vsu_ci_toggle / vsu_ci_add) and
@@ -15,36 +17,94 @@
 
 defined( 'ABSPATH' ) || exit;
 
-function vsu_checkin_url( $event_id = 0 ) {
+function vsu_checkin_url( $event_id = 0, $tab = '' ) {
 	$args = array( 'vsu' => 'checkin' );
 	if ( $event_id ) {
 		$args['event'] = (int) $event_id;
+	} elseif ( $tab ) {
+		$args['tab'] = $tab;
 	}
 	return add_query_arg( $args, home_url( '/' ) );
 }
 
-/** Events for the picker: 2 days back to 7 days ahead, soonest first. */
-function vsu_checkin_events() {
-	$today = vsu_today();
+define( 'VSU_CHECKIN_PER_PAGE', 30 );
+
+/** "Tue, Dec 29", with the year when it's more than half a year away. */
+function vsu_checkin_date( $date ) {
+	$far = abs( vsu_ts( $date ) - vsu_ts( vsu_today() ) ) > 183 * DAY_IN_SECONDS;
+	return wp_date( $far ? 'D, M j, Y' : 'D, M j', vsu_ts( $date ) );
+}
+
+/** Which tab an event belongs to: 'past', 'today' or 'upcoming'. */
+function vsu_checkin_when( $event_id ) {
+	$date = vsu_event_date( $event_id );
+	return $date === vsu_today() ? 'today' : ( $date > vsu_today() ? 'upcoming' : 'past' );
+}
+
+/**
+ * Event ids for one tab: past events newest first, the others soonest first.
+ * One more than a page is asked for, so the caller can tell there is more.
+ */
+function vsu_checkin_events( $tab, $page = 1 ) {
+	$compare = array( 'past' => '<', 'today' => '=', 'upcoming' => '>' );
 	return get_posts(
 		array(
 			'post_type'      => 'vsu_event',
 			'post_status'    => array( 'publish', 'private' ),
-			'posts_per_page' => 30,
+			'posts_per_page' => VSU_CHECKIN_PER_PAGE + 1,
+			'offset'         => VSU_CHECKIN_PER_PAGE * ( max( 1, $page ) - 1 ),
 			'fields'         => 'ids',
 			'meta_key'       => '_vsu_date',
-			'orderby'        => 'meta_value',
-			'order'          => 'ASC',
+			'orderby'        => array( 'meta_value' => 'past' === $tab ? 'DESC' : 'ASC', 'ID' => 'ASC' ),
 			'meta_query'     => array(
 				array(
 					'key'     => '_vsu_date',
-					'value'   => array( substr( vsu_add_days( $today . ' 12:00:00', -2 ), 0, 10 ), substr( vsu_add_days( $today . ' 12:00:00', 7 ), 0, 10 ) ),
-					'compare' => 'BETWEEN',
+					'value'   => vsu_today(),
+					'compare' => $compare[ $tab ],
 					'type'    => 'CHAR',
+				),
+				array(
+					'key'     => '_vsu_date',
+					'value'   => '',
+					'compare' => '!=',
 				),
 			),
 		)
 	);
+}
+
+/** Per event: spots offered, spots confirmed, spots checked in. */
+function vsu_checkin_counts( array $event_ids ) {
+	global $wpdb;
+	$out = array_fill_keys( $event_ids, array( 'spots' => 0, 'signed' => 0, 'in' => 0 ) );
+	if ( ! $event_ids ) {
+		return $out;
+	}
+	$in = implode( ',', array_map( 'intval', $event_ids ) );
+	// phpcs:disable WordPress.DB
+	foreach ( $wpdb->get_results( 'SELECT event_id, SUM(spots) AS n FROM ' . vsu_table( 'shifts' ) . " WHERE event_id IN ($in) GROUP BY event_id" ) as $r ) {
+		$out[ $r->event_id ]['spots'] = (int) $r->n;
+	}
+	foreach ( $wpdb->get_results( 'SELECT event_id, SUM(spots) AS n, SUM(CASE WHEN checked_in_at IS NULL THEN 0 ELSE spots END) AS c FROM ' . vsu_table( 'signups' ) . " WHERE status = 'confirmed' AND event_id IN ($in) GROUP BY event_id" ) as $r ) {
+		$out[ $r->event_id ]['signed'] = (int) $r->n;
+		$out[ $r->event_id ]['in']     = (int) $r->c;
+	}
+	// phpcs:enable
+	return $out;
+}
+
+/** The Past / Today / Upcoming menu at the bottom, same look as the inventory page's. */
+function vsu_checkin_tabs_html( $current ) {
+	$tabs = array(
+		'past'     => array( __( 'Past', 'volunteer-signup' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>' ),
+		'today'    => array( __( 'Today', 'volunteer-signup' ), '<path d="M9 4H6.5A1.5 1.5 0 0 0 5 5.5v14A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-14A1.5 1.5 0 0 0 17.5 4H15"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>' ),
+		'upcoming' => array( __( 'Upcoming', 'volunteer-signup' ), '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6"/>' ),
+	);
+	$h = '<nav class="ci-tabs" aria-label="' . esc_attr__( 'Events', 'volunteer-signup' ) . '"><div>';
+	foreach ( $tabs as $id => $t ) {
+		$h .= '<a href="' . esc_url( vsu_checkin_url( 0, $id ) ) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . '><span class="ci-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' . $t[1] . '</svg></span><span>' . esc_html( $t[0] ) . '</span></a>';
+	}
+	return $h . '</div></nav>';
 }
 
 /** Everything the page shows for one event, as an array for JSON. */
@@ -88,6 +148,7 @@ function vsu_checkin_data( $event_id ) {
 	return array(
 		'event'  => array(
 			'id'       => (int) $event_id,
+			'when'     => vsu_checkin_when( $event_id ),
 			'title'    => get_the_title( $event_id ),
 			'date'     => wp_date( 'l, F j', vsu_ts( vsu_event_date( $event_id ) ) ),
 			'location' => vsu_event_location( $event_id ),
@@ -114,24 +175,31 @@ function vsu_checkin_page() {
 		vsu_render_page( __( 'Not allowed', 'volunteer-signup' ), '<p>' . esc_html__( 'Your account can\'t check volunteers in. Ask an administrator to give you the "Volunteer Check-in Helper" role.', 'volunteer-signup' ) . '</p>' );
 	}
 
-	$events = vsu_checkin_events();
-	if ( ! $event_id ) {
-		$today = array_values( array_filter( $events, function ( $id ) {
-			return vsu_event_date( $id ) === vsu_today();
-		} ) );
-		if ( 1 === count( $today ) ) {
-			$event_id = $today[0];
-		}
-	}
-	if ( $event_id && 'vsu_event' !== get_post_type( $event_id ) ) {
+	if ( $event_id && ( 'vsu_event' !== get_post_type( $event_id ) || ! in_array( get_post_status( $event_id ), array( 'publish', 'private' ), true ) ) ) {
 		$event_id = 0;
+	}
+	$tab  = sanitize_key( $_GET['tab'] ?? '' );
+	$page = max( 1, absint( $_GET['pg'] ?? 1 ) );
+	if ( $event_id ) {
+		$tab = vsu_checkin_when( $event_id );
+	} else {
+		$events = array();
+		if ( ! in_array( $tab, array( 'upcoming', 'past' ), true ) ) {
+			$tab    = 'today';
+			$events = vsu_checkin_events( 'today' ); // Just one opens by itself.
+			if ( 1 === count( $events ) ) {
+				$event_id = $events[0];
+			}
+		} else {
+			$events = vsu_checkin_events( $tab, $page );
+		}
 	}
 
 	$org   = vsu_setting( 'org_name' );
 	$title = $event_id ? get_the_title( $event_id ) : __( 'Volunteer check-in', 'volunteer-signup' );
 	echo '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8">'
 		. '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">'
-		. '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d4ed8">'
+		. '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10261a">'
 		. '<title>' . esc_html( $title . ' – ' . __( 'Check-in', 'volunteer-signup' ) ) . '</title>'
 		. '<link rel="stylesheet" href="' . esc_url( VSU_URL . 'assets/checkin.css?ver=' . VSU_VERSION ) . '">';
 	$nav = vsu_checkin_nav_button(); // Menu board's ☰ menu, when that plugin is active.
@@ -140,19 +208,50 @@ function vsu_checkin_page() {
 	if ( ! $event_id ) {
 		echo '<header class="ci-bar">' . $nav . '<div class="ci-bar-title"><span class="ci-org">' . esc_html( $org ) . '</span><strong>' . esc_html__( 'Volunteer check-in', 'volunteer-signup' ) . '</strong></div></header><main class="ci-main">';
 		if ( ! $events ) {
-			echo '<p class="ci-empty">' . esc_html__( 'No events in the next week.', 'volunteer-signup' ) . '</p>';
+			$none = array(
+				'today'    => __( 'No event today.', 'volunteer-signup' ),
+				'upcoming' => __( 'No upcoming events.', 'volunteer-signup' ),
+				'past'     => __( 'No past events.', 'volunteer-signup' ),
+			);
+			echo '<p class="ci-empty">' . esc_html( $none[ $tab ] ) . '</p>';
+			$events = 'today' === $tab ? array_slice( vsu_checkin_events( 'upcoming' ), 0, 1 ) : array();
+			if ( $events ) {
+				echo '<h2 class="ci-next">' . esc_html__( 'Next event', 'volunteer-signup' ) . '</h2>';
+			}
 		}
+		$more   = count( $events ) > VSU_CHECKIN_PER_PAGE;
+		$events = array_slice( $events, 0, VSU_CHECKIN_PER_PAGE );
+		$counts = vsu_checkin_counts( $events );
 		echo '<ul class="ci-events">';
 		foreach ( $events as $id ) {
 			$d    = vsu_event_date( $id );
-			$when = $d === vsu_today() ? __( 'Today', 'volunteer-signup' ) : wp_date( 'D, M j', vsu_ts( $d ) );
-			echo '<li><a href="' . esc_url( vsu_checkin_url( $id ) ) . '"><span class="ci-ev-when' . ( $d === vsu_today() ? ' ci-today' : '' ) . '">' . esc_html( $when ) . '</span><span class="ci-ev-title">' . esc_html( get_the_title( $id ) ) . '</span></a></li>';
+			$n    = $counts[ $id ];
+			$soon = 'upcoming' === vsu_checkin_when( $id );
+			$now  = 'today' === vsu_checkin_when( $id );
+			$when = $now ? __( 'Today', 'volunteer-signup' ) : vsu_checkin_date( $d );
+			$info = $soon
+				? sprintf( __( '%1$d of %2$d spots filled', 'volunteer-signup' ), $n['signed'], $n['spots'] )
+				: ( $n['signed'] ? sprintf( __( '%1$d of %2$d checked in', 'volunteer-signup' ), $n['in'], $n['signed'] ) : __( 'Nobody signed up', 'volunteer-signup' ) );
+			echo '<li><a href="' . esc_url( vsu_checkin_url( $id ) ) . '"><span class="ci-ev-when' . ( $now ? ' ci-today' : '' ) . '">' . esc_html( $when ) . '</span><span class="ci-ev-title">' . esc_html( get_the_title( $id ) ) . '</span><span class="ci-ev-info">' . esc_html( $info ) . '</span></a></li>';
 		}
 		echo '</ul>';
-		if ( current_user_can( VSU_CAP_CHECKIN ) ) {
-			echo '<p class="ci-foot"><a href="' . esc_url( admin_url( 'admin.php?page=vsu-rosters' ) ) . '">' . esc_html__( 'Older events: full rosters', 'volunteer-signup' ) . '</a> · <a href="' . esc_url( wp_logout_url( vsu_checkin_url() ) ) . '">' . esc_html__( 'Log out', 'volunteer-signup' ) . '</a></p>';
+		$foot = array();
+		if ( $page > 1 ) {
+			$foot[] = '<a href="' . esc_url( add_query_arg( 'pg', $page - 1, vsu_checkin_url( 0, $tab ) ) ) . '">' . esc_html__( '‹ Back', 'volunteer-signup' ) . '</a>';
 		}
-		echo '</main></body></html>';
+		if ( $more ) {
+			$foot[] = '<a href="' . esc_url( add_query_arg( 'pg', $page + 1, vsu_checkin_url( 0, $tab ) ) ) . '">' . ( 'past' === $tab ? esc_html__( 'Older events ›', 'volunteer-signup' ) : esc_html__( 'Later events ›', 'volunteer-signup' ) ) . '</a>';
+		}
+		if ( 'past' === $tab ) {
+			$foot[] = '<a href="' . esc_url( admin_url( 'admin.php?page=vsu-rosters' ) ) . '">' . esc_html__( 'Full rosters', 'volunteer-signup' ) . '</a>';
+		}
+		if ( ! $nav ) { // Log out is in the ☰ menu; without that menu it has to be here.
+			$foot[] = '<a href="' . esc_url( wp_logout_url( vsu_checkin_url() ) ) . '">' . esc_html__( 'Log out', 'volunteer-signup' ) . '</a>';
+		}
+		if ( $foot ) {
+			echo '<p class="ci-foot">' . implode( ' · ', $foot ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</main>' . vsu_checkin_tabs_html( $tab ) . '</body></html>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 
@@ -169,14 +268,17 @@ function vsu_checkin_page() {
 			'of'       => __( '%1$d of %2$d checked in', 'volunteer-signup' ),
 			'added'    => __( 'Added and checked in %s.', 'volunteer-signup' ),
 			'tapin'    => __( 'Tap to check in', 'volunteer-signup' ),
+			'filled'   => __( '%1$d of %2$d filled', 'volunteer-signup' ),
+			'late'     => __( 'This event is over. Check in %s anyway?', 'volunteer-signup' ),
+			'signedup' => __( 'Signed up', 'volunteer-signup' ),
 			'noshow'   => __( 'No-show', 'volunteer-signup' ),
 		),
 	);
-	echo '<header class="ci-bar">' . $nav . '<a class="ci-back" href="' . esc_url( vsu_checkin_url() ) . '" aria-label="' . esc_attr__( 'All events', 'volunteer-signup' ) . '">‹</a>'
-		. '<div class="ci-bar-title"><strong>' . esc_html( get_the_title( $event_id ) ) . '</strong><span class="ci-org">' . esc_html( wp_date( 'D, M j', vsu_ts( vsu_event_date( $event_id ) ) ) ) . '</span></div>'
+	echo '<header class="ci-bar">' . $nav . '' . ( 'today' === $tab && count( vsu_checkin_events( 'today' ) ) < 2 ? '' : '<a class="ci-back" href="' . esc_url( vsu_checkin_url( 0, $tab ) ) . '" aria-label="' . esc_attr__( 'All events', 'volunteer-signup' ) . '">‹</a>' )
+		. '<div class="ci-bar-title"><strong>' . esc_html( get_the_title( $event_id ) ) . '</strong><span class="ci-org">' . esc_html( vsu_checkin_date( vsu_event_date( $event_id ) ) ) . '</span></div>'
 		. '<span class="ci-count" id="ci-count"></span></header>';
 	echo '<div class="ci-tools"><input type="search" id="ci-search" placeholder="' . esc_attr__( 'Find a name…', 'volunteer-signup' ) . '" autocomplete="off">'
-		. '<button type="button" class="ci-btn" id="ci-add-open">' . esc_html__( '+ Walk-in', 'volunteer-signup' ) . '</button></div>';
+		. ( 'upcoming' === $tab ? '' : '<button type="button" class="ci-btn" id="ci-add-open">' . esc_html__( '+ Walk-in', 'volunteer-signup' ) . '</button>' ) . '</div>';
 	echo '<div class="ci-toast" id="ci-toast" role="status" aria-live="polite"></div>';
 	echo '<main class="ci-main" id="ci-list"></main>';
 	echo '<dialog class="ci-dialog" id="ci-add"><form method="dialog" id="ci-add-form"><h2>' . esc_html__( 'Add a walk-in', 'volunteer-signup' ) . '</h2>'
@@ -186,6 +288,7 @@ function vsu_checkin_page() {
 		. '<label>' . esc_html__( 'Shift', 'volunteer-signup' ) . '<select name="shift" id="ci-add-shift"></select></label>'
 		. '<p class="ci-err" id="ci-add-err"></p>'
 		. '<div class="ci-dialog-btns"><button type="button" class="ci-btn ci-btn-plain" id="ci-add-cancel">' . esc_html__( 'Cancel', 'volunteer-signup' ) . '</button><button type="submit" class="ci-btn ci-btn-primary">' . esc_html__( 'Add and check in', 'volunteer-signup' ) . '</button></div></form></dialog>';
+	echo vsu_checkin_tabs_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<script>window.VSU_CI=' . wp_json_encode( $boot ) . ';</script>';
 	echo '<script src="' . esc_url( VSU_URL . 'assets/checkin.js?ver=' . VSU_VERSION ) . '"></script>';
 	echo '</body></html>';
@@ -214,6 +317,9 @@ add_action( 'wp_ajax_vsu_ci_toggle', function () {
 		wp_send_json_error( array( 'message' => __( 'That sign up was cancelled or removed.', 'volunteer-signup' ) ), 404 );
 	}
 	$on = ! empty( $_POST['on'] );
+	if ( $on && 'upcoming' === vsu_checkin_when( $signup->event_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Check-in opens on the day of the event.', 'volunteer-signup' ) ), 400 );
+	}
 	if ( $on && ! $signup->checked_in_at ) {
 		if ( 'confirmed' !== $signup->status ) {
 			// They showed up, so they're confirmed now.
@@ -234,6 +340,9 @@ add_action( 'wp_ajax_vsu_ci_add', function () {
 	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 	if ( ! $shift ) {
 		wp_send_json_error( array( 'message' => __( 'Pick a shift.', 'volunteer-signup' ) ), 400 );
+	}
+	if ( 'upcoming' === vsu_checkin_when( $shift->event_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Check-in opens on the day of the event.', 'volunteer-signup' ) ), 400 );
 	}
 	if ( '' === $name || ! is_email( $email ) ) {
 		wp_send_json_error( array( 'message' => __( 'Enter a name and a valid email.', 'volunteer-signup' ) ), 400 );

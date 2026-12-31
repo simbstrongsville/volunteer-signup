@@ -287,8 +287,12 @@ bin/build-zip.sh
 
 - `/?vsu=checkin[&event=<id>]`: standalone page (no wp-admin chrome), needs
   a signed-in user with `vsu_checkin`; signed-out visitors go to wp-login and
-  come back. One event dated today opens by itself, otherwise a list of
-  events from 2 days ago to 7 days ahead.
+  come back. One event dated today opens by itself.
+- Bottom tabs like the inventory page (0.11.0, Bob's request): Past, Today,
+  Upcoming (`&tab=`, `&pg=`; `vsu_checkin_events()`). Always starts on
+  Today; with nothing today it shows the next event. Upcoming events are view-only (also refused by the server) and
+  show spots filled; past ones ask before a check-in. Same green as the
+  inventory page. Log out only shows here when there's no ☰ menu.
 - One big row per volunteer: tap = check in (saved time and user, same as
   the roster), tap again + confirm = undo. Unconfirmed signups are listed
   greyed; checking one in confirms it. Search, "+ Walk-in" dialog
