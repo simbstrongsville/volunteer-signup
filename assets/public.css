@@ -130,3 +130,6 @@ html.vsu-modal-on, html.vsu-modal-on body { overflow: hidden; }
 /* Blocked email domain, flagged while typing (0.8.5). */
 .vsu input.vsu-email-bad { border-color: var(--vsu-err) !important; outline-color: var(--vsu-err); background: #fef2f2; }
 .vsu .vsu-email-warn { display: block; flex: 1 1 100%; margin: 0; padding: .4em .6em; font-size: .9em; font-weight: bold; line-height: 1.35; color: var(--vsu-err); background: #fee2e2; border-radius: 4px; }
+/* Pop-up fields (0.13.1, Bob): name and email share the first row half and half; Affiliation and Note get full rows. */
+.vsu .vsu-modal .vsu-fields label { flex: 1 1 40%; min-width: 0; } /* 40% + grow = two per row whatever the gap. */
+.vsu .vsu-modal .vsu-fields .vsu-f-aff, .vsu .vsu-modal .vsu-fields .vsu-f-comment { flex: 1 1 100%; }

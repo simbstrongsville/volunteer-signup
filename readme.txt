@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.13.0
+Stable tag: 0.13.1
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.13.1 =
+* Sign up pop-up: name and email side by side, Affiliation on its own full-width line.
 
 = 0.13.0 =
 * Phone number replaced by a required "Affiliation" pulldown (choices set in Settings).
@@ -231,3 +234,6 @@ The phone number is gone from the sign up forms, rosters, phone check-in, volunt
 - Staff adding someone (roster "Add a volunteer" or "+ Add" on the check-in page) pick it too.
 - The affiliation shows on the roster (under the email), on the check-in page (under the name), on each volunteer's page (where you can change it) and in the CSV downloads.
 - Phone numbers people typed before are still stored, just no longer shown or asked for.
+
+== Volunteer Sign Up (0.13.1) ==
+In the Sign up pop-up, Your name and Email now each take half of the first line, and Affiliation has its own full-width line below them, so long choices show in full.

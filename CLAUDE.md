@@ -235,7 +235,8 @@ bin/build-zip.sh
   values), `vsu_affiliation_select()`: **required, starts on "Choose…"**
   (Bob). Required on the public forms, roster add and check-in add (server
   checks too); optional on the volunteer edit page. An empty list hides the
-  pulldown and the requirement.
+  pulldown and the requirement. 0.13.1: in the pop-up, name + email share
+  the first row (half each); Affiliation and Note get full-width rows.
 
 ## Names on the signup page (0.6.0, Bob's request)
 
