@@ -18,7 +18,7 @@ function vsu_settings_defaults() {
 		'hold_minutes'       => 120,       // Unconfirmed signups hold a spot this long.
 		'close_hours'        => 0,         // Stop taking signups this many hours before a shift.
 		'reminder_days'      => '3,1',     // Reminder emails this many days before the shift.
-		'ask_phone'          => 1,
+		'affiliations'       => "SIMB Member\nKey Club Member\nTri-M Member\nParent of Student\nStudent\nOther", // Affiliation pulldown, one per line (0.13.0, replaces phone).
 		'max_spots'          => 4,         // Most spots one signup (one email) can take in a shift; 1 = off.
 		'ask_comment'        => 1,         // Optional comment box on the form.
 		'show_names'         => 1,         // Names + comments of confirmed volunteers under each shift (0.6.0).
@@ -114,6 +114,44 @@ function vsu_signup_url( $group_id = 0 ) {
 	$u = $group_id ? (string) get_term_meta( (int) $group_id, 'vsu_signup_url', true ) : '';
 	$u = $u ? $u : (string) vsu_setting( 'signup_page_url' );
 	return $u ? $u : home_url( '/' );
+}
+
+/** Affiliation choices from Settings (0.13.0), in order. */
+function vsu_affiliations() {
+	$out = array();
+	foreach ( preg_split( '/\r\n|\r|\n/', (string) vsu_setting( 'affiliations' ) ) as $a ) {
+		$a = trim( $a );
+		if ( '' !== $a && ! in_array( $a, $out, true ) ) {
+			$out[] = $a;
+		}
+	}
+	return $out;
+}
+
+/** A posted affiliation if it's one of the choices (or the one already stored), else ''. */
+function vsu_clean_affiliation( $value, $keep = '' ) {
+	$value = trim( sanitize_text_field( (string) $value ) );
+	return ( in_array( $value, vsu_affiliations(), true ) || ( '' !== $keep && $value === $keep ) ) ? $value : '';
+}
+
+/**
+ * The Affiliation pulldown. Required and nothing picked at first (Bob): a
+ * "Choose…" line with an empty value, so the browser and the server refuse a blank one.
+ */
+function vsu_affiliation_select( $attrs = '', $selected = '', $required = true ) {
+	$choices = vsu_affiliations();
+	if ( ! $choices && '' === $selected ) {
+		return ''; // No choices set in Settings: no pulldown, nothing required.
+	}
+	if ( '' !== $selected && ! in_array( $selected, $choices, true ) ) {
+		$choices[] = $selected; // Keep an old value that was taken off the list.
+	}
+	$out = '<select name="affiliation"' . ( $required ? ' required' : '' ) . ( $attrs ? ' ' . $attrs : '' ) . '>'
+		. '<option value=""' . ( '' === $selected ? ' selected' : '' ) . '>' . esc_html__( 'Choose…', 'volunteer-signup' ) . '</option>';
+	foreach ( $choices as $c ) {
+		$out .= '<option value="' . esc_attr( $c ) . '"' . selected( $selected, $c, false ) . '>' . esc_html( $c ) . '</option>';
+	}
+	return $out . '</select>';
 }
 
 /** Blocked email domains from Settings, lowercase, without "@" or "*.". */

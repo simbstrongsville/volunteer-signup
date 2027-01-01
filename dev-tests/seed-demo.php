@@ -56,7 +56,7 @@ vsu_run_release( false );
 $first = vsu_event_shifts( $e1 );
 $names = array( 'Avery Johnson', 'Jordan Lee', 'Sam Patel', 'Taylor Brooks', 'Riley Chen' );
 foreach ( $names as $i => $n ) {
-	$v = vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $n ) ) . '@example.com', $n, '440-555-01' . ( 10 + $i ) );
+	$v = vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $n ) ) . '@example.com', $n, '', vsu_affiliations()[ $i % 6 ] );
 	$s = vsu_create_signup( $first[ $i % 2 ], $v, 'confirmed', 'web' );
 }
 echo "Seeded. Signup page: " . get_permalink( $page ) . "\n";

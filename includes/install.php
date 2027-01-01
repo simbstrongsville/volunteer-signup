@@ -44,6 +44,7 @@ function vsu_install_tables() {
   email varchar(190) NOT NULL DEFAULT '',
   name varchar(190) NOT NULL DEFAULT '',
   phone varchar(40) NOT NULL DEFAULT '',
+  affiliation varchar(100) NOT NULL DEFAULT '',
   created_at datetime NULL,
   subscribed tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY  (id),

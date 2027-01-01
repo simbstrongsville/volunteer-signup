@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.12.0
+Stable tag: 0.13.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.13.0 =
+* Phone number replaced by a required "Affiliation" pulldown (choices set in Settings).
 
 = 0.9.0 =
 * Sign up forms flag a blocked email domain as soon as it's typed, and won't send until it's changed.
@@ -221,3 +224,10 @@ Phone check-in page:
 - On today's event, tick "They're here now, check them in" or leave it off to just put them on the roster. It starts ticked from an hour before the first shift.
 - You can add someone to a full shift. The list of shifts shows which ones are full.
 - The "Full rosters" link on the Past tab is gone. Rosters are still in WordPress under Volunteers.
+
+== Volunteer Sign Up (0.13.0) ==
+The phone number is gone from the sign up forms, rosters, phone check-in, volunteer pages, emails and downloads. In its place is an "Affiliation" pulldown that everyone must fill in; it starts on "Choose…" so nothing is picked for them.
+- Change the choices under Volunteers > Settings > Affiliation choices: one per line, in the order you want. Type a new line to add one, delete a line to remove one. The first list is SIMB Member, Key Club Member, Tri-M Member, Parent of Student, Student, Other.
+- Staff adding someone (roster "Add a volunteer" or "+ Add" on the check-in page) pick it too.
+- The affiliation shows on the roster (under the email), on the check-in page (under the name), on each volunteer's page (where you can change it) and in the CSV downloads.
+- Phone numbers people typed before are still stored, just no longer shown or asked for.

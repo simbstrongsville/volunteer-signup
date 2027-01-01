@@ -29,7 +29,7 @@ function vsu_settings_page() {
 
 	echo '<h2>' . esc_html__( 'Sign up page', 'volunteer-signup' ) . '</h2><table class="form-table" role="presentation">'
 		. $text( 'signup_page_url', __( 'Sign up page address', 'volunteer-signup' ), __( 'The page people sign up on. Put <code>[volunteer_signups]</code> on it (or <code>[volunteer_signups group="concessions"]</code> to show one sign up group). Emails link here.', 'volunteer-signup' ), 'url' )
-		. $check( 'ask_phone', __( 'Phone number', 'volunteer-signup' ), __( 'Ask for a phone number (optional for the volunteer)', 'volunteer-signup' ) )
+		. '<tr><th><label for="vsu-affiliations">' . esc_html__( 'Affiliation choices', 'volunteer-signup' ) . '</label></th><td><textarea id="vsu-affiliations" name="vsu[affiliations]" rows="7" class="regular-text">' . esc_textarea( $s['affiliations'] ) . '</textarea><p class="description">' . esc_html__( 'The "Affiliation" pulldown on the sign up form, one choice per line, in this order. Everyone must pick one. To add a choice, type it on a new line; to remove one, delete its line. People who already picked a removed choice keep it.', 'volunteer-signup' ) . '</p></td></tr>'
 		. $check( 'show_names', __( 'Show who signed up', 'volunteer-signup' ), __( 'List confirmed volunteers\' names and comments under each shift on the sign up page (anyone can see the page)', 'volunteer-signup' ) )
 		. $check( 'multi_shift', __( 'Several shifts at once', 'volunteer-signup' ), __( 'Let people tick several shifts and sign up for all of them with one form and one confirmation email. Untick to go back to one form per shift.', 'volunteer-signup' ) )
 		. $check( 'ask_comment', __( 'Comment box', 'volunteer-signup' ), __( 'Show an optional comment box on the sign up form', 'volunteer-signup' ) )
@@ -145,7 +145,10 @@ add_action( 'admin_post_vsu_settings', function () {
 	$out['blast_batch']        = max( 1, min( 500, absint( $in['blast_batch'] ?? $d['blast_batch'] ) ) );
 	$out['reminder_days']      = implode( ',', array_map( 'vsu_fmt_hours', array_filter( array_map( 'floatval', explode( ',', (string) ( $in['reminder_days'] ?? '' ) ) ) ) ) );
 	$out['max_spots']          = max( 1, min( 20, absint( $in['max_spots'] ?? 1 ) ) );
-	foreach ( array( 'ask_phone', 'ask_comment', 'multi_shift', 'show_names', 'auto_release', 'blast_on_release' ) as $k ) {
+	$out['affiliations'] = implode( "\n", array_values( array_unique( array_filter( array_map( function ( $a ) {
+		return mb_substr( trim( sanitize_text_field( $a ) ), 0, 100 );
+	}, preg_split( '/\r\n|\r|\n/', (string) ( $in['affiliations'] ?? '' ) ) ) ) ) ) );
+	foreach ( array( 'ask_comment', 'multi_shift', 'show_names', 'auto_release', 'blast_on_release' ) as $k ) {
 		$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 	}
 	$next                = sanitize_text_field( $in['next_release'] ?? '' );

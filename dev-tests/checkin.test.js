@@ -19,7 +19,7 @@ update_post_meta( $id, '_vsu_location', 'High School Cafeteria' );
 vsu_save_shift_rows( $id, vsu_today(), array( array( 'name' => 'JV Game', 'start' => '17:00', 'end' => '19:00', 'spots' => 4 ), array( 'name' => 'Varsity Game', 'start' => '19:00', 'end' => '21:00', 'spots' => 4 ) ) );
 $sh = vsu_event_shifts( $id );
 foreach ( array( 'Casey Morgan', 'Drew Allen', 'Jamie Fox', 'Pat Kim', 'Robin Diaz' ) as $i => $n ) {
-  $v = vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $n ) ) . '@example.com', $n, '440-555-02' . ( 10 + $i ) );
+  $v = vsu_upsert_volunteer( strtolower( str_replace( ' ', '.', $n ) ) . '@example.com', $n, '', vsu_affiliations()[ $i % 6 ] );
   vsu_create_signup( $sh[ $i % 2 ], $v, 3 === $i ? 'pending' : 'confirmed', 'web' );
 }
 // 35 past events; the newest one has a check-in and a no-show.
@@ -41,7 +41,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
   const browser = await chromium.launch();
   const add = async (p, name, email, shift, more) => {
     await p.click('#ci-add-open');
-    await p.fill('#ci-add-form input[name=name]', name); await p.fill('#ci-add-form input[name=email]', email);
+    await p.fill('#ci-add-form input[name=name]', name); await p.fill('#ci-add-form input[name=email]', email); await p.selectOption('#ci-add-form select[name=affiliation]', 'Student');
     await p.selectOption('#ci-add-shift', { index: shift });
     if (more) await more();
     await p.click('#ci-add-go'); await p.waitForSelector('.ci-person:has-text("' + name + '")');
@@ -89,6 +89,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
   await p.click('#ci-add-open');
   await p.fill('#ci-add-form input[name=name]', 'Walk In Person');
   await p.fill('#ci-add-form input[name=email]', 'walkin@example.com');
+  await p.selectOption('#ci-add-form select[name=affiliation]', 'Key Club Member');
   await p.selectOption('#ci-add-shift', { index: 1 });
   await p.uncheck('#ci-add-form [name=checkin]');
   ok((await p.textContent('#ci-add-go')) === 'Add', 'button says Add when not checking in');
@@ -127,7 +128,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
   const early = await p.evaluate(async () => {
     const C = window.VSU_CI, id = C.data.shifts[0].people[0].id, sh = C.data.shifts[0].id;
     const send = async (q) => (await (await fetch(C.ajax, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q + '&nonce=' + C.nonce })).json()).success;
-    return [await send('action=vsu_ci_toggle&on=1&signup=' + id), await send('action=vsu_ci_add&name=Jamie Early&email=a@example.com&shift=' + sh)];
+    return [await send('action=vsu_ci_toggle&on=1&signup=' + id), await send('action=vsu_ci_add&name=Jamie Early&email=a@example.com&affiliation=Student&shift=' + sh)];
   });
   ok(!early[0] && early[1], 'server refuses early check-in, allows adding');
   await p.reload(); await p.waitForSelector('.ci-person');
@@ -142,7 +143,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
   await p.screenshot({ path: SHOTS + '/checkin-upcoming-added-phone.png' });
   ok(wp("echo count( (array) get_option( 'vsu_dev_mails', array() ) );").trim() === '0', 'no email sent');
   await p.click('#ci-add-open');
-  await p.fill('#ci-add-form input[name=name]', 'Morgan Ahead'); await p.fill('#ci-add-form input[name=email]', 'morgan.ahead@example.com');
+  await p.fill('#ci-add-form input[name=name]', 'Morgan Ahead'); await p.fill('#ci-add-form input[name=email]', 'morgan.ahead@example.com'); await p.selectOption('#ci-add-form select[name=affiliation]', 'Parent of Student');
   await p.selectOption('#ci-add-shift', { index: 2 });
   await p.click('#ci-add-go'); await p.waitForFunction(() => document.querySelector('#ci-add-err').textContent);
   ok((await p.textContent('#ci-add-err')).includes('already on this shift'), 'adding twice says so');

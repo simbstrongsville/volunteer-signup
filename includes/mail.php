@@ -295,7 +295,7 @@ function vsu_notify_coordinator( $ctx, $what ) {
 	$line = sprintf( __( '%1$s %2$s %3$s at %4$s on %5$s.', 'volunteer-signup' ), $v->name, $what, $shift->name, get_the_title( $ctx['event'] ), vsu_fmt_date( $shift->start_at ) );
 	$url  = admin_url( 'admin.php?page=vsu-rosters&event=' . (int) $shift->event_id );
 	$sp   = vsu_signup_spots( $ctx['signup'] );
-	$body = '<p>' . esc_html( $line ) . ( $sp > 1 ? ' ' . esc_html( sprintf( /* translators: %d: spots */ __( '(%d spots)', 'volunteer-signup' ), $sp ) ) : '' ) . '</p><p>' . esc_html( $v->email . ( $v->phone ? ' · ' . $v->phone : '' ) ) . '</p>'
+	$body = '<p>' . esc_html( $line ) . ( $sp > 1 ? ' ' . esc_html( sprintf( /* translators: %d: spots */ __( '(%d spots)', 'volunteer-signup' ), $sp ) ) : '' ) . '</p><p>' . esc_html( $v->email . ( ! empty( $v->affiliation ) ? ' · ' . $v->affiliation : '' ) ) . '</p>'
 		. ( '' !== trim( (string) $ctx['signup']->comment ) ? '<p>' . esc_html__( 'Comment:', 'volunteer-signup' ) . ' ' . esc_html( $ctx['signup']->comment ) . '</p>' : '' )
 		/* translators: %d: open spots */
 		. '<p>' . esc_html( sprintf( _n( 'That shift now has %d open spot.', 'That shift now has %d open spots.', $shift->left, 'volunteer-signup' ), $shift->left ) ) . '</p>'

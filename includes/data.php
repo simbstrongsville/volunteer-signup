@@ -102,18 +102,21 @@ function vsu_get_volunteer_by_email( $email ) {
 }
 
 /**
- * Find a volunteer by email or add one. Name and phone are refreshed from
+ * Find a volunteer by email or add one. Name and affiliation are refreshed from
  * the newest signup. Signing up again does not undo an unsubscribe from
  * blasts (an admin can, on the volunteer's page).
  */
-function vsu_upsert_volunteer( $email, $name, $phone = '' ) {
+function vsu_upsert_volunteer( $email, $name, $phone = '', $affiliation = '' ) {
 	global $wpdb;
 	$email = strtolower( trim( $email ) );
 	$v     = vsu_get_volunteer_by_email( $email );
 	if ( $v ) {
 		$changes = array( 'name' => $name );
 		if ( '' !== $phone ) {
-			$changes['phone'] = $phone;
+			$changes['phone'] = $phone; // Nothing asks for a phone since 0.13.0; old numbers stay stored.
+		}
+		if ( '' !== $affiliation ) {
+			$changes['affiliation'] = $affiliation;
 		}
 		$wpdb->update( vsu_table( 'volunteers' ), $changes, array( 'id' => $v->id ) );
 		return vsu_get_volunteer( $v->id );
@@ -123,8 +126,9 @@ function vsu_upsert_volunteer( $email, $name, $phone = '' ) {
 		array(
 			'email'      => $email,
 			'name'       => $name,
-			'phone'      => $phone,
-			'created_at' => vsu_now(),
+			'phone'       => $phone,
+			'affiliation' => $affiliation,
+			'created_at'  => vsu_now(),
 			'subscribed' => 1,
 		)
 	);
@@ -324,9 +328,9 @@ function vsu_undo_check_in( $signup_id ) {
  * no emails, optionally checked in. Re-uses their live signup if they
  * already had one. Returns the signup or WP_Error.
  */
-function vsu_add_walkin( $shift, $name, $email, $phone = '', $checkin = false, $spots = 1, $comment = '' ) {
+function vsu_add_walkin( $shift, $name, $email, $phone = '', $checkin = false, $spots = 1, $comment = '', $affiliation = '' ) {
 	global $wpdb;
-	$vol      = vsu_upsert_volunteer( $email, $name, $phone );
+	$vol      = vsu_upsert_volunteer( $email, $name, $phone, $affiliation );
 	$existing = vsu_find_active_signup( $vol->id, $shift->id );
 	if ( $existing ) {
 		$row = array( 'status' => 'confirmed', 'confirmed_at' => $existing->confirmed_at ? $existing->confirmed_at : vsu_now(), 'spots' => max( 1, (int) $spots ) );
@@ -368,7 +372,7 @@ function vsu_shift_signups( $shift_id, $statuses = array( 'confirmed', 'pending'
 	$in = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 	return $wpdb->get_results(
 		$wpdb->prepare(
-			'SELECT s.*, v.name, v.email, v.phone FROM ' . vsu_table( 'signups' ) . ' s JOIN ' . vsu_table( 'volunteers' ) . " v ON v.id = s.volunteer_id
+			'SELECT s.*, v.name, v.email, v.phone, v.affiliation FROM ' . vsu_table( 'signups' ) . ' s JOIN ' . vsu_table( 'volunteers' ) . " v ON v.id = s.volunteer_id
 			 WHERE s.shift_id = %d AND s.status IN ($in) ORDER BY s.status = 'confirmed' DESC, v.name ASC",
 			array_merge( array( $shift_id ), $statuses )
 		)

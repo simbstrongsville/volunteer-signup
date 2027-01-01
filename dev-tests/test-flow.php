@@ -93,7 +93,11 @@ t_ok( ! in_array( $late2, vsu_visible_events(), true ), 'event added later outsi
 
 // Signups.
 $s1   = vsu_event_shifts( $a )[0];
-$ann  = vsu_upsert_volunteer( 'Ann@Example.com', 'Ann Smith', '555-1234' );
+$ann  = vsu_upsert_volunteer( 'Ann@Example.com', 'Ann Smith', '', 'Tri-M Member' );
+t_ok( 'Tri-M Member' === $ann->affiliation, 'volunteer keeps an affiliation' );
+t_ok( 6 === count( vsu_affiliations() ) && 'SIMB Member' === vsu_affiliations()[0], 'six affiliation choices by default, SIMB Member first' );
+t_ok( 'Student' === vsu_clean_affiliation( 'Student' ) && '' === vsu_clean_affiliation( 'Made up' ), 'only listed affiliations are accepted' );
+t_ok( false !== strpos( vsu_affiliation_select(), '<option value="" selected>' ) && false !== strpos( vsu_affiliation_select(), ' required' ), 'affiliation pulldown is required with nothing picked' );
 t_ok( 'ann@example.com' === $ann->email, 'email stored lowercase' );
 $sa   = vsu_create_signup( $s1, $ann );
 t_ok( ! is_wp_error( $sa ) && 'pending' === $sa->status, 'signup starts pending' );

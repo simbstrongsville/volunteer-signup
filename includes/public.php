@@ -79,6 +79,7 @@ function vsu_flash_message() {
 		'overlap' => array( 'err', __( 'You\'re already signed up for another shift at that time.', 'volunteer-signup' ) ),
 		'domain'  => array( 'err', vsu_blocked_message() ),
 		'invalid' => array( 'err', __( 'Please enter your name and a valid email address.', 'volunteer-signup' ) ),
+		'affiliation' => array( 'err', __( 'Please choose your affiliation.', 'volunteer-signup' ) ),
 		'slow'    => array( 'err', __( 'Too many sign ups from your connection. Please wait a while and try again.', 'volunteer-signup' ) ),
 		'error'   => array( 'err', __( 'Something went wrong. Please try again.', 'volunteer-signup' ) ),
 		'nopick'       => array( 'err', __( 'Please tick at least one shift.', 'volunteer-signup' ) ),
@@ -335,8 +336,9 @@ function vsu_render_form( $shift ) {
 		}
 		$out .= '</select></label>';
 	}
-	if ( vsu_setting( 'ask_phone' ) ) {
-		$out .= '<label for="vsu-phone-' . $id . '"><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" id="vsu-phone-' . $id . '" name="phone" maxlength="40" autocomplete="tel"></label>';
+	$aff = vsu_affiliation_select( 'id="vsu-aff-' . $id . '"' );
+	if ( $aff ) {
+		$out .= '<label for="vsu-aff-' . $id . '" class="vsu-f-aff"><span>' . esc_html__( 'Affiliation', 'volunteer-signup' ) . '</span>' . $aff . '</label>';
 	}
 	if ( vsu_setting( 'ask_comment' ) ) {
 		$out .= '<label for="vsu-comment-' . $id . '" class="vsu-f-comment"><span>' . esc_html__( 'Note (optional)', 'volunteer-signup' ) . '</span><input type="text" id="vsu-comment-' . $id . '" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
@@ -371,11 +373,14 @@ function vsu_handle_signup() {
 
 	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
 	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-	$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$affil   = vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ) );
 	$spots   = max( 1, min( max( 1, (int) vsu_setting( 'max_spots' ) ), absint( $_POST['spots'] ?? 1 ) ) );
 	$comment = vsu_setting( 'ask_comment' ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 ) : '';
 	if ( '' === $name || ! is_email( $email ) ) {
 		$done( 'invalid' );
+	}
+	if ( '' === $affil && vsu_affiliations() ) {
+		$done( 'affiliation' );
 	}
 	if ( vsu_email_blocked( $email ) ) {
 		$done( 'domain' );
@@ -419,7 +424,7 @@ function vsu_handle_signup() {
 		$done( 'overlap' );
 	}
 
-	$vol    = vsu_upsert_volunteer( $email, $name, $phone );
+	$vol    = vsu_upsert_volunteer( $email, $name, '', $affil );
 	$signup = vsu_create_signup( $shift, $vol, 'pending', 'web', $spots, $comment );
 	if ( is_wp_error( $signup ) ) {
 		$done( 'vsu_full' === $signup->get_error_code() ? 'full' : 'error' );

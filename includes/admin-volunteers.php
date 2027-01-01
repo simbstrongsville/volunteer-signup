@@ -6,7 +6,7 @@
  * (confirmed, shift over, never checked in), hours, last shift. Filter by a
  * date range (school year presets), search, sort; download as CSV, or every
  * signup as a second CSV. Click a name for that person's full history and
- * to edit their name/phone or blast subscription.
+ * to edit their name/affiliation or blast subscription.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -52,7 +52,7 @@ function vsu_history_rows( $from = '', $to = '', $volunteer_id = 0 ) {
 		$args[]  = $volunteer_id;
 	}
 	$sql = 'SELECT s.*, sh.name AS shift_name, sh.start_at, sh.end_at, sh.event_id AS shift_event, p.post_title AS event_title,
-			v.name, v.email, v.phone, v.subscribed
+			v.name, v.email, v.affiliation, v.subscribed
 		FROM ' . vsu_table( 'signups' ) . ' s
 		JOIN ' . vsu_table( 'shifts' ) . ' sh ON sh.id = s.shift_id
 		JOIN ' . vsu_table( 'volunteers' ) . ' v ON v.id = s.volunteer_id
@@ -76,7 +76,7 @@ function vsu_history_totals( $rows ) {
 		$id = (int) $r->volunteer_id;
 		if ( ! isset( $out[ $id ] ) ) {
 			$out[ $id ] = (object) array(
-				'id' => $id, 'name' => $r->name, 'email' => $r->email, 'phone' => $r->phone, 'subscribed' => (int) $r->subscribed,
+				'id' => $id, 'name' => $r->name, 'email' => $r->email, 'affiliation' => $r->affiliation, 'subscribed' => (int) $r->subscribed,
 				'signed' => 0, 'attended' => 0, 'noshows' => 0, 'cancelled' => 0, 'hours' => 0.0, 'last' => '',
 			);
 		}
@@ -208,7 +208,7 @@ function vsu_volunteer_detail( $vid ) {
 		. '<table class="form-table" role="presentation">'
 		. '<tr><th>' . esc_html__( 'Name', 'volunteer-signup' ) . '</th><td><input type="text" class="regular-text" name="name" value="' . esc_attr( $v->name ) . '"></td></tr>'
 		. '<tr><th>' . esc_html__( 'Email', 'volunteer-signup' ) . '</th><td><a href="mailto:' . esc_attr( $v->email ) . '">' . esc_html( $v->email ) . '</a></td></tr>'
-		. '<tr><th>' . esc_html__( 'Phone', 'volunteer-signup' ) . '</th><td><input type="text" name="phone" value="' . esc_attr( $v->phone ) . '"></td></tr>'
+		. '<tr><th>' . esc_html__( 'Affiliation', 'volunteer-signup' ) . '</th><td>' . vsu_affiliation_select( '', (string) $v->affiliation, false ) . '</td></tr>'
 		. '<tr><th>' . esc_html__( 'Email blasts', 'volunteer-signup' ) . '</th><td><label><input type="checkbox" name="subscribed" value="1"' . checked( (int) $v->subscribed, 1, false ) . '> ' . esc_html__( 'Gets "new sign ups" emails', 'volunteer-signup' ) . '</label></td></tr>'
 		. '<tr><th>' . esc_html__( 'First signed up', 'volunteer-signup' ) . '</th><td>' . esc_html( $v->created_at ? wp_date( 'M j, Y', vsu_ts( $v->created_at ) ) : '—' ) . '</td></tr>'
 		. '</table><p><button class="button button-primary">' . esc_html__( 'Save', 'volunteer-signup' ) . '</button></p></form>';
@@ -240,11 +240,15 @@ add_action( 'admin_post_vsu_volunteer_save', function () {
 	if ( ! current_user_can( VSU_CAP_MANAGE ) || ! check_admin_referer( 'vsu_volunteer_' . $vid ) ) {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
+	$v = vsu_get_volunteer( $vid );
+	if ( ! $v ) {
+		wp_die( esc_html__( 'Not found.', 'volunteer-signup' ) );
+	}
 	$wpdb->update(
 		vsu_table( 'volunteers' ),
 		array(
 			'name'       => sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ),
-			'phone'      => sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ),
+			'affiliation' => vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ), (string) $v->affiliation ),
 			'subscribed' => empty( $_POST['subscribed'] ) ? 0 : 1,
 		),
 		array( 'id' => $vid )
@@ -261,9 +265,9 @@ add_action( 'admin_post_vsu_hours_csv', function () {
 	usort( $totals, function ( $a, $b ) {
 		return strcasecmp( $a->name, $b->name );
 	} );
-	$rows = array( array( 'Name', 'Email', 'Phone', 'Shifts signed up', 'Shifts worked', 'No-shows', 'Cancelled', 'Hours', 'Last shift', 'Gets blasts' ) );
+	$rows = array( array( 'Name', 'Email', 'Affiliation', 'Shifts signed up', 'Shifts worked', 'No-shows', 'Cancelled', 'Hours', 'Last shift', 'Gets blasts' ) );
 	foreach ( $totals as $t ) {
-		$rows[] = array( $t->name, $t->email, $t->phone, $t->signed, $t->attended, $t->noshows, $t->cancelled, vsu_fmt_hours( $t->hours ), $t->last ? substr( $t->last, 0, 10 ) : '', $t->subscribed ? 'yes' : 'no' );
+		$rows[] = array( $t->name, $t->email, $t->affiliation, $t->signed, $t->attended, $t->noshows, $t->cancelled, vsu_fmt_hours( $t->hours ), $t->last ? substr( $t->last, 0, 10 ) : '', $t->subscribed ? 'yes' : 'no' );
 	}
 	vsu_send_csv( 'volunteer-hours' . ( $from ? '-' . $from : '' ) . ( $to ? '-to-' . $to : '' ) . '.csv', $rows );
 } );
@@ -273,11 +277,11 @@ add_action( 'admin_post_vsu_signups_csv', function () {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
 	list( $from, $to ) = vsu_volunteer_range();
-	$rows              = array( array( 'Date', 'Event', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Spots', 'Comment', 'Status', 'Signed up', 'Confirmed', 'Checked in', 'No-show', 'Hours' ) );
+	$rows              = array( array( 'Date', 'Event', 'Shift', 'Start', 'End', 'Name', 'Email', 'Affiliation', 'Spots', 'Comment', 'Status', 'Signed up', 'Confirmed', 'Checked in', 'No-show', 'Hours' ) );
 	foreach ( array_reverse( vsu_history_rows( $from, $to ) ) as $r ) {
 		$rows[] = array(
 			substr( $r->start_at, 0, 10 ), $r->event_title, $r->shift_name, substr( $r->start_at, 11, 5 ), substr( $r->end_at, 11, 5 ),
-			$r->name, $r->email, $r->phone, vsu_signup_spots( $r ), $r->comment, $r->status, (string) $r->created_at, (string) $r->confirmed_at, (string) $r->checked_in_at,
+			$r->name, $r->email, $r->affiliation, vsu_signup_spots( $r ), $r->comment, $r->status, (string) $r->created_at, (string) $r->confirmed_at, (string) $r->checked_in_at,
 			$r->noshow ? 'yes' : '', $r->worked ? vsu_fmt_hours( $r->worked ) : '',
 		);
 	}

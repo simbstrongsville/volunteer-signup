@@ -96,6 +96,7 @@ html.vsu-modal-on, html.vsu-modal-on body { overflow: hidden; }
 .vsu .vsu-pick-spots select { font: inherit; font-size: .9em; padding: .25em .3em; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; background: #fff; }
 .vsu .vsu-modal .vsu-fields { margin: 0 0 .6em; }
 .vsu .vsu-modal .vsu-fields input { width: 100%; padding: .5em; font-size: 1em; border: 1px solid rgba(0,0,0,.3); border-radius: 4px; }
+.vsu .vsu-modal .vsu-fields select { width: 100%; padding: .5em; font-size: 1em; }
 .vsu .vsu-modal .vsu-names-note { margin: -.35em 0 .7em; }
 .vsu .vsu-steps { list-style: none; counter-reset: vsu-step; margin: 0 0 .8em; padding: .6em .8em; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; border-radius: 6px; }
 .vsu .vsu-steps li { counter-increment: vsu-step; position: relative; margin: 0; padding: .15em 0 .15em 2em; line-height: 1.35; }

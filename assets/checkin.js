@@ -95,7 +95,7 @@
 		var nm = el('span', 'ci-name', p.name);
 		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' ×' + p.spots)); }
 		who.appendChild(nm);
-		if (p.comment) { who.appendChild(el('span', 'ci-comment', p.comment)); }
+		if (p.aff || p.comment) { who.appendChild(el('span', 'ci-comment', [p.aff, p.comment].filter(Boolean).join(' · '))); }
 		var sub = p.checked ? p.at : (sh.over ? t.noshow : t.tapin);
 		if (future) { sub = p.confirmed ? t.signedup : t.unconf; }
 		else if (!p.confirmed && !p.checked) { sub += ' · ' + t.unconf; }
@@ -103,12 +103,6 @@
 		b.appendChild(who);
 		if (!future) { b.addEventListener('click', function () { toggle(p); }); }
 		li.appendChild(b);
-		if (p.phone) {
-			var a = el('a', 'ci-call', '☎');
-			a.href = 'tel:' + p.phone.replace(/[^0-9+]/g, '');
-			a.setAttribute('aria-label', p.phone);
-			li.appendChild(a);
-		}
 		return li;
 	}
 
@@ -188,7 +182,7 @@
 		e.preventDefault();
 		var f = form.elements, name = f.name.value, isIn = checksIn();
 		err.textContent = '';
-		post('vsu_ci_add', { name: name, email: f.email.value, phone: f.phone.value, shift: f.shift.value, spots: f.spots ? f.spots.value : 1, checkin: isIn ? 1 : '' }, function (e2, fresh) {
+		post('vsu_ci_add', { name: name, email: f.email.value, affiliation: f.affiliation ? f.affiliation.value : '', shift: f.shift.value, spots: f.spots ? f.spots.value : 1, checkin: isIn ? 1 : '' }, function (e2, fresh) {
 			if (e2) { err.textContent = e2; return; }
 			if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
 			data = fresh;

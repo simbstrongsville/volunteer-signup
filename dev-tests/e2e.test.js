@@ -33,7 +33,9 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await shift.locator('summary').click();
   await shift.locator('input[name=name]').fill('Morgan Rivera');
   await shift.locator('input[name=email]').fill('morgan@example.com');
-  await shift.locator('input[name=phone]').fill('440-555-0199');
+  ok(await shift.locator('input[name=phone]').count() === 0, 'no phone box on the form');
+  ok(await shift.locator('select[name=affiliation]').inputValue() === '', 'affiliation starts with nothing picked');
+  await shift.locator('select[name=affiliation]').selectOption('Parent of Student');
   await shift.locator('select[name=spots]').selectOption('2');
   await shift.locator('input[name=comment]').fill('Bringing my daughter Sam');
   await shift.screenshot({ path: SHOTS + '/signup-form-phone.png' });
@@ -121,6 +123,10 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await mod.locator('input[name=email]').fill('jordan@example.com');
   ok(await mod.locator('.vsu-email-warn').count() === 0, 'pop-up: warning goes away with a good address');
   await mod.locator('input[name=comment]').fill('Can bring a cooler');
+  await p.waitForTimeout(1500);
+  await mod.locator('.vsu-su-submit').click();
+  ok((await mod.locator('.vsu-multi-err').textContent()).includes('affiliation') && await mod.isVisible(), 'pop-up: affiliation is required');
+  await mod.locator('select[name=affiliation]').selectOption('SIMB Member');
   ok((await mod.locator('.vsu-su-submit').textContent()) === 'Sign up for 2 shifts', 'button says "Sign up for 2 shifts"');
   await p.waitForTimeout(1500);
   await p.screenshot({ path: SHOTS + '/multi-form-phone.png' });
@@ -154,6 +160,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await addf.locator('input[name=name]').fill('Casey Walk');
   await addf.locator('input[name=email]').fill('casey@example.com');
   await addf.locator('input[name=comment]').fill('Brought by the band director');
+  await addf.locator('select[name=affiliation]').selectOption('Other');
   const ticks = addf.locator('input[name="shifts[]"]');
   const nT = await ticks.count();
   await ticks.nth(0).check(); await ticks.nth(nT - 1).check();

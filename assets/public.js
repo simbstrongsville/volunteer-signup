@@ -88,6 +88,8 @@
 			msg = 'Please enter your name and a valid email address.'; focus = name;
 		} else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)) {
 			msg = name ? 'Please enter your name and a valid email address.' : 'Please enter a valid email address.'; focus = email;
+		} else if (form.affiliation && !form.affiliation.value) {
+			msg = 'Please choose your affiliation.'; focus = form.affiliation;
 		}
 		if (msg) {
 			e.preventDefault();

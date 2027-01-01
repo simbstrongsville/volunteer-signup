@@ -119,7 +119,7 @@ function vsu_checkin_data( $event_id ) {
 			$people[] = array(
 				'id'        => (int) $s->id,
 				'name'      => $s->name,
-				'phone'     => $s->phone,
+				'aff'       => (string) $s->affiliation, // 0.13.0: affiliation replaces the phone / call button.
 				'spots'     => vsu_signup_spots( $s ),
 				'comment'   => (string) $s->comment,
 				'confirmed' => 'confirmed' === $s->status,
@@ -291,7 +291,7 @@ function vsu_checkin_page() {
 	echo '<dialog class="ci-dialog" id="ci-add"><form method="dialog" id="ci-add-form"><h2>' . esc_html__( 'Add a volunteer', 'volunteer-signup' ) . '</h2>'
 		. '<label>' . esc_html__( 'Name', 'volunteer-signup' ) . '<input name="name" required autocomplete="off"></label>'
 		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input name="email" type="email" required autocomplete="off"><small>' . esc_html__( 'For reminders and to count their hours.', 'volunteer-signup' ) . '</small></label>'
-		. '<label>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '<input name="phone" type="tel" autocomplete="off"></label>'
+		. ( vsu_affiliations() ? '<label>' . esc_html__( 'Affiliation', 'volunteer-signup' ) . vsu_affiliation_select() . '</label>' : '' )
 		. '<label>' . esc_html__( 'Shift', 'volunteer-signup' ) . '<select name="shift" id="ci-add-shift"></select></label>'
 		. ( $max > 1 ? '<label>' . esc_html__( 'Spots', 'volunteer-signup' ) . '<select name="spots">' . $spots . '</select></label>' : '' )
 		// Today it's a choice; before the day never, on a past event always.
@@ -357,6 +357,10 @@ add_action( 'wp_ajax_vsu_ci_add', function () {
 	if ( '' === $name || ! is_email( $email ) ) {
 		wp_send_json_error( array( 'message' => __( 'Enter a name and a valid email.', 'volunteer-signup' ) ), 400 );
 	}
+	$affil = vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ) );
+	if ( '' === $affil && vsu_affiliations() ) {
+		wp_send_json_error( array( 'message' => __( 'Choose an affiliation.', 'volunteer-signup' ) ), 400 );
+	}
 	$vol  = vsu_get_volunteer_by_email( $email );
 	$have = $vol ? vsu_find_active_signup( $vol->id, $shift->id ) : null;
 	if ( $have ) {
@@ -366,7 +370,7 @@ add_action( 'wp_ajax_vsu_ci_add', function () {
 		}
 		$spots = max( $spots, vsu_signup_spots( $have ) ); // Don't shrink what they signed up for.
 	}
-	$new = vsu_add_walkin( $shift, $name, $email, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ), $checkin, $spots );
+	$new = vsu_add_walkin( $shift, $name, $email, '', $checkin, $spots, '', $affil );
 	if ( is_wp_error( $new ) ) {
 		wp_send_json_error( array( 'message' => $new->get_error_message() ), 400 );
 	}

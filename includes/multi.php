@@ -41,7 +41,7 @@ function vsu_batch_signups( $signup ) {
  * footer has a green "Sign up" button (left) and, once the event has sign
  * ups, a grey "Change or Remove Sign Up" button (right). Each opens a
  * pop-up for that one event: Sign up = that event's open shifts with tick
- * boxes and spots, then name / email / phone / note; Change = the email box
+ * boxes and spots, then name / email / affiliation / note; Change = the email box
  * that sends the person their links (vsu_handle_resend_links).
  *
  * The pop-ups are plain <div>s printed after the list. Without JavaScript
@@ -153,8 +153,9 @@ function vsu_signup_modal_html( $event_id, $open ) {
 	$out .= '</ul></fieldset><div class="vsu-fields">';
 	$out .= '<label><span>' . esc_html__( 'Your name', 'volunteer-signup' ) . '</span><input type="text" name="name" required maxlength="100" autocomplete="name"></label>';
 	$out .= '<label><span>' . esc_html__( 'Email', 'volunteer-signup' ) . '</span><input type="email" name="email" required maxlength="190" autocomplete="email"></label>';
-	if ( vsu_setting( 'ask_phone' ) ) {
-		$out .= '<label><span>' . esc_html__( 'Phone (optional)', 'volunteer-signup' ) . '</span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>';
+	$aff = vsu_affiliation_select();
+	if ( $aff ) {
+		$out .= '<label class="vsu-f-aff"><span>' . esc_html__( 'Affiliation', 'volunteer-signup' ) . '</span>' . $aff . '</label>';
 	}
 	if ( vsu_setting( 'ask_comment' ) ) {
 		$out .= '<label class="vsu-f-comment"><span>' . esc_html__( 'Note (optional)', 'volunteer-signup' ) . '</span><input type="text" name="comment" maxlength="300" placeholder="' . esc_attr__( 'e.g. names of others coming with you', 'volunteer-signup' ) . '"></label>';
@@ -206,7 +207,7 @@ function vsu_handle_signup_multi() {
 
 	$name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
 	$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-	$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$affil   = vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ) );
 	$comment = vsu_setting( 'ask_comment' ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 ) : '';
 	$picked  = array_values( array_unique( array_filter( array_map( 'absint', (array) ( $_POST['pick'] ?? array() ) ) ) ) );
 	$counts  = (array) ( $_POST['spots'] ?? array() );
@@ -220,6 +221,9 @@ function vsu_handle_signup_multi() {
 	}
 	if ( '' === $name || ! is_email( $email ) ) {
 		$done( 'invalid' );
+	}
+	if ( '' === $affil && vsu_affiliations() ) {
+		$done( 'affiliation' );
 	}
 	if ( vsu_email_blocked( $email ) ) {
 		$done( 'domain' );
@@ -272,7 +276,7 @@ function vsu_handle_signup_multi() {
 		$done( $code, $bad );
 	}
 
-	$vol     = vsu_upsert_volunteer( $email, $name, $phone );
+	$vol     = vsu_upsert_volunteer( $email, $name, '', $affil );
 	$batch   = wp_generate_password( 12, false );
 	$created = array();
 	foreach ( $want as $w ) {

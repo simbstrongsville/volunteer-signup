@@ -157,7 +157,7 @@ function vsu_roster_event( $event_id ) {
 
 /**
  * One "Add a volunteer" form per event (0.7.2, Bob's request): name, email,
- * phone, spots and comment once, tick one or more shifts. "Check in" only
+ * affiliation, spots and comment once, tick one or more shifts. "Check in" only
  * applies to shifts that have already started, so adding someone ahead of
  * time never checks them in.
  */
@@ -170,7 +170,7 @@ function vsu_roster_add_form( $event_id, $shifts, $now ) {
 	echo '<div class="vsu-add-fields">'
 		. '<label>' . esc_html__( 'Name', 'volunteer-signup' ) . '<input type="text" name="name" required></label>'
 		. '<label>' . esc_html__( 'Email', 'volunteer-signup' ) . '<input type="email" name="email" required></label>'
-		. '<label>' . esc_html__( 'Phone', 'volunteer-signup' ) . '<input type="text" name="phone"></label>';
+		. ( vsu_affiliations() ? '<label>' . esc_html__( 'Affiliation', 'volunteer-signup' ) . vsu_affiliation_select() . '</label>' : '' );
 	echo '<label class="vsu-add-comment">' . esc_html__( 'Note (shows on the sign up page)', 'volunteer-signup' ) . '<input type="text" name="comment" maxlength="300"></label></div>';
 	echo '<fieldset class="vsu-add-shifts"><legend>' . esc_html__( 'Shifts', 'volunteer-signup' ) . '</legend>';
 	foreach ( $shifts as $sh ) {
@@ -221,7 +221,7 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 		echo '</select></label> <label>' . esc_html__( 'Note', 'volunteer-signup' ) . ' <input type="text" name="comment" maxlength="300" value="' . esc_attr( $s->comment ) . '"></label> <button class="button button-small">' . esc_html__( 'Save', 'volunteer-signup' ) . '</button></form></details>';
 	}
 	echo '</td>';
-	echo '<td class="vsu-hide-sm"><a href="mailto:' . esc_attr( $s->email ) . '">' . esc_html( $s->email ) . '</a>' . ( $s->phone ? '<br><a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $s->phone ) ) . '">' . esc_html( $s->phone ) . '</a>' : '' ) . '</td>';
+	echo '<td class="vsu-hide-sm"><a href="mailto:' . esc_attr( $s->email ) . '">' . esc_html( $s->email ) . '</a>' . ( '' !== (string) $s->affiliation ? '<br><span class="vsu-aff">' . esc_html( $s->affiliation ) . '</span>' : '' ) . '</td>';
 
 	echo '<td>';
 	if ( $pending ) {
@@ -343,7 +343,7 @@ function vsu_roster_action() {
 			if ( '' === $name || ! is_email( $email ) ) {
 				vsu_admin_back( $back, '!' . __( 'Enter a name and a valid email.', 'volunteer-signup' ) );
 			}
-			vsu_add_walkin( $shift, $name, $email, sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ), ! empty( $_POST['checkin'] ) );
+			vsu_add_walkin( $shift, $name, $email, '', ! empty( $_POST['checkin'] ), 1, '', vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ) ) );
 			/* translators: %s: name */
 			vsu_admin_back( $back, sprintf( __( 'Added %s.', 'volunteer-signup' ), $name ) );
 	}
@@ -356,7 +356,7 @@ function vsu_roster_add_multi() {
 	$back     = vsu_roster_url( $event_id ) . '#vsu-add';
 	$name     = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
 	$email    = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-	$phone    = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$affil    = vsu_clean_affiliation( wp_unslash( $_POST['affiliation'] ?? '' ) );
 	$counts   = (array) ( $_POST['spots'] ?? array() );
 	$max      = max( 1, (int) vsu_setting( 'max_spots' ) );
 	$comment  = mb_substr( sanitize_text_field( wp_unslash( $_POST['comment'] ?? '' ) ), 0, 300 );
@@ -364,6 +364,9 @@ function vsu_roster_add_multi() {
 	$ids      = array_unique( array_filter( array_map( 'absint', (array) ( $_POST['shifts'] ?? array() ) ) ) );
 	if ( '' === $name || ! is_email( $email ) ) {
 		vsu_admin_back( $back, '!' . __( 'Enter a name and a valid email.', 'volunteer-signup' ) );
+	}
+	if ( '' === $affil && vsu_affiliations() ) {
+		vsu_admin_back( $back, '!' . __( 'Choose an affiliation.', 'volunteer-signup' ) );
 	}
 	if ( ! $ids ) {
 		vsu_admin_back( $back, '!' . __( 'Tick at least one shift.', 'volunteer-signup' ) );
@@ -376,7 +379,7 @@ function vsu_roster_add_multi() {
 			continue;
 		}
 		$spots = max( 1, min( $max, absint( $counts[ $id ] ?? 1 ) ) );
-		$s     = vsu_add_walkin( $sh, $name, $email, $phone, $checkin && vsu_ts( $sh->start_at ) <= $now, $spots, $comment );
+		$s     = vsu_add_walkin( $sh, $name, $email, '', $checkin && vsu_ts( $sh->start_at ) <= $now, $spots, $comment, $affil );
 		if ( ! is_wp_error( $s ) ) {
 			$added[] = $sh->name;
 		}
@@ -390,7 +393,7 @@ add_action( 'admin_post_vsu_roster_csv', function () {
 		wp_die( esc_html__( 'Not allowed.', 'volunteer-signup' ) );
 	}
 	$event_id = absint( $_GET['event'] ?? 0 );
-	$rows     = array( array( 'Event', 'Date', 'Shift', 'Start', 'End', 'Name', 'Email', 'Phone', 'Spots', 'Comment', 'Status', 'Signed up', 'Checked in', 'Hours' ) );
+	$rows     = array( array( 'Event', 'Date', 'Shift', 'Start', 'End', 'Name', 'Email', 'Affiliation', 'Spots', 'Comment', 'Status', 'Signed up', 'Checked in', 'Hours' ) );
 	foreach ( vsu_event_shifts( $event_id ) as $sh ) {
 		foreach ( vsu_shift_signups( $sh->id ) as $s ) {
 			$rows[] = array(
@@ -401,7 +404,7 @@ add_action( 'admin_post_vsu_roster_csv', function () {
 				substr( $sh->end_at, 11, 5 ),
 				$s->name,
 				$s->email,
-				$s->phone,
+				$s->affiliation,
 				vsu_signup_spots( $s ),
 				$s->comment,
 				$s->status,

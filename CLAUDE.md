@@ -223,6 +223,20 @@ bin/build-zip.sh
   The names note sits as small text under the Note box.
 - The 0.4.0 notes below about the tick boxes and bottom bar are history.
 
+## Affiliation instead of phone (0.13.0, Bob's request)
+
+- No phone anywhere people see (forms, roster, check-in call button, volunteer
+  page, emails, CSVs). The `phone` column and old numbers stay stored; Bob
+  didn't ask to erase them.
+- `volunteers.affiliation` (DB v4), refreshed on every sign up like the name.
+  Setting `affiliations` (one per line, Settings > "Affiliation choices";
+  default SIMB Member, Key Club Member, Tri-M Member, Parent of Student,
+  Student, Other). `vsu_affiliations()`, `vsu_clean_affiliation()` (only listed
+  values), `vsu_affiliation_select()`: **required, starts on "Choose…"**
+  (Bob). Required on the public forms, roster add and check-in add (server
+  checks too); optional on the volunteer edit page. An empty list hides the
+  pulldown and the requirement.
+
 ## Names on the signup page (0.6.0, Bob's request)
 
 - `vsu_shift_people_html()` (public.php) lists confirmed signups under each
