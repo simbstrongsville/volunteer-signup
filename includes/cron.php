@@ -70,6 +70,9 @@ function vsu_send_due_reminders() {
 	);
 	$sent = 0;
 	foreach ( $rows as $row ) {
+		if ( vsu_event_called_off( $row->event_id ) ) {
+			continue;
+		}
 		$until = vsu_ts( $row->start_at ) - vsu_ts( $now );
 		$due   = -1;
 		foreach ( $days as $i => $d ) {

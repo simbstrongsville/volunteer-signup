@@ -88,6 +88,7 @@ includes/
   mail.php             wp_mail wrapper, HTML layout, every automatic email
   calendar.php         Add to calendar: ?vsu=ics .ics download + Google Calendar link
   release.php          Release schedule (window maths, cron run, release-on-save)
+  event-tools.php      Create / move / call off events from code, and a summary (used by concession-games)
   blast.php            Blast recipients, queue + one-minute tick, unsubscribe
   public.php           Shortcode, form handler, ?vsu=confirm|manage|unsubscribe pages
   multi.php            Several shifts at once: form, handler, batch emails and confirm
@@ -341,6 +342,19 @@ bin/build-zip.sh
 - "Release now" in Settings runs a release off-schedule without moving the
   schedule.
 - The shortcode shows "More signups open <date>" when a release is scheduled.
+
+## Events from code, and called off (0.14.0)
+
+- `concession-games` (the boosters' game schedule) calls `includes/event-tools.php`:
+  `vsu_create_event()`, `vsu_move_event()`, `vsu_call_off_event()`,
+  `vsu_put_back_event()`, `vsu_events_summary()`. Keep names and arguments. They
+  don't check capabilities: its users (Concessions Lead) don't have `vsu_manage`.
+- Called off = meta `_vsu_called_off` holding the release mode to go back to, and
+  mode `hold`. Plain `hold` still sends reminders; called off doesn't, can't be
+  confirmed, and never counts as a no-show. Picking another release mode in the
+  event box puts it back on.
+- `vsu_move_event()` clears reminders that aren't due yet for the new time, so
+  they go out again.
 
 ## Email and blasts
 

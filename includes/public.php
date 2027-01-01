@@ -492,7 +492,7 @@ function vsu_link_pages() {
 			case 'full':
 				vsu_render_page( __( 'Sorry, this shift filled up', 'volunteer-signup' ), '<p>' . esc_html__( 'Your spot was released because it wasn\'t confirmed in time, and the shift is now full. Please pick another shift.', 'volunteer-signup' ) . '</p>' . vsu_page_details( $ctx ) . vsu_page_back() );
 			default:
-				vsu_render_page( __( 'Sign ups closed', 'volunteer-signup' ), '<p>' . esc_html__( 'This shift has already started, so it can\'t be confirmed.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
+				vsu_render_page( __( 'Sign ups closed', 'volunteer-signup' ), '<p>' . esc_html__( 'Sign ups for this shift have closed, so it can\'t be confirmed.', 'volunteer-signup' ) . '</p>' . vsu_page_back() );
 		}
 	}
 

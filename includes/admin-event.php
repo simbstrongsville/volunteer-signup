@@ -111,6 +111,9 @@ function vsu_save_event( $post_id, $post ) {
 		update_post_meta( $post_id, '_vsu_location', sanitize_text_field( wp_unslash( $_POST['vsu_location'] ?? '' ) ) );
 		$mode = sanitize_key( wp_unslash( $_POST['vsu_release_mode'] ?? 'auto' ) );
 		update_post_meta( $post_id, '_vsu_release_mode', in_array( $mode, array( 'auto', 'now', 'hold' ), true ) ? $mode : 'auto' );
+		if ( 'hold' !== $mode ) {
+			delete_post_meta( $post_id, '_vsu_called_off' ); // Someone put it back on by hand.
+		}
 		if ( ! empty( $_POST['vsu_unrelease'] ) ) {
 			delete_post_meta( $post_id, '_vsu_released_at' );
 		}

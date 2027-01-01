@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.13.2
+Stable tag: 0.14.0
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -243,3 +243,8 @@ In the Sign up pop-up, Your name and Email now each take half of the first line,
 
 == Volunteer Sign Up (0.13.2) ==
 Someone who took more than one spot now shows as "Name (4 spots)" instead of "Name ×4". On the sign up page, a note goes in the same brackets: "Name (4 spots, bringing my son)". The roster and the check-in page say "(4 spots)" too.
+
+== Volunteer Sign Up (0.14.0) ==
+Works with the Concession Games plugin, which can now create the sign ups for a whole season of games and move them when a game moves.
+- An event can be "called off", which happens when its game is cancelled there. It comes off the sign up page, no reminders go out, and nobody counts as a no-show. The people who signed up stay on the roster so you can tell them.
+- To put a called-off event back on by hand, edit it and pick "Automatic" or "Show now" in the Sign up page box.

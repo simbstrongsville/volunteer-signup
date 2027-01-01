@@ -142,7 +142,7 @@ function vsu_checkin_data( $event_id ) {
 			'time'   => vsu_fmt_span_short( $sh->start_at, $sh->end_at ),
 			'spots'  => $sh->spots,
 			'soon'   => vsu_ts( $sh->start_at ) - vsu_ts( vsu_now() ) <= HOUR_IN_SECONDS, // Someone added now is probably at the stand.
-			'over'   => vsu_ts( $sh->end_at ) < vsu_ts( vsu_now() ),
+			'over'   => vsu_ts( $sh->end_at ) < vsu_ts( vsu_now() ) && ! vsu_event_called_off( $event_id ),
 			'people' => $people,
 		);
 	}
@@ -233,6 +233,9 @@ function vsu_checkin_page() {
 			$info = $soon
 				? sprintf( __( '%1$d of %2$d spots filled', 'volunteer-signup' ), $n['signed'], $n['spots'] )
 				: ( $n['signed'] ? sprintf( __( '%1$d of %2$d checked in', 'volunteer-signup' ), $n['in'], $n['signed'] ) : __( 'Nobody signed up', 'volunteer-signup' ) );
+			if ( vsu_event_called_off( $id ) ) {
+				$info = __( 'Called off', 'volunteer-signup' );
+			}
 			echo '<li><a href="' . esc_url( vsu_checkin_url( $id ) ) . '"><span class="ci-ev-when' . ( $now ? ' ci-today' : '' ) . '">' . esc_html( $when ) . '</span><span class="ci-ev-title">' . esc_html( get_the_title( $id ) ) . '</span><span class="ci-ev-info">' . esc_html( $info ) . '</span></a></li>';
 		}
 		echo '</ul>';

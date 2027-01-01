@@ -370,4 +370,29 @@ $n1 = count( $vsu_mails );
 vsu_notify_coordinator( vsu_signup_context( vsu_get_signup( $u_su->id ) ), 'cancelled' );
 t_ok( count( $vsu_mails ) === $n1, 'group without a Sender email: no notice' );
 
+// 0.14.0: events made, moved and called off from code (concession-games does this).
+$d1  = substr( vsu_add_days( vsu_now(), 2 ), 0, 10 );
+$d2  = substr( vsu_add_days( vsu_now(), 20 ), 0, 10 );
+$new = array( 'title' => "Band's night", 'date' => $d1, 'location' => 'Gym', 'shifts' => array( array( 'name' => 'Late', 'start' => '22:00', 'end' => '01:00', 'spots' => 2 ) ) );
+t_ok( is_wp_error( vsu_create_event( array( 'shifts' => array() ) + $new ) ) && is_wp_error( vsu_create_event( array( 'title' => '' ) + $new ) ), 'event without shifts or title is refused' );
+$ce  = vsu_create_event( $new );
+$csh = vsu_event_shifts( $ce )[0];
+t_ok( "Band's night" === get_post( $ce )->post_title && $d1 . ' 22:00:00' === $csh->start_at && vsu_shift_clock( $d1 . ' 01:00:00', 1 ) === $csh->end_at, 'event created with a shift past midnight' );
+$csu = vsu_create_signup( $csh, vsu_upsert_volunteer( 'moved@example.com', 'Moved Person' ), 'confirmed' );
+$wpdb->update( vsu_table( 'signups' ), array( 'reminded' => 1 ), array( 'id' => $csu->id ) );
+vsu_move_event( $ce, $d2, 30 );
+t_ok( $d2 . ' 22:30:00' === vsu_event_shifts( $ce )[0]->start_at && $d2 === vsu_event_date( $ce ) && 0 === (int) vsu_get_signup( $csu->id )->reminded, 'moving an event moves its shifts and starts the reminders over' );
+$sum = vsu_events_summary( array( $ce, 99999999 ) );
+t_ok( 1 === count( $sum ) && 1 === $sum[ $ce ]['shifts'][0]['taken'] && '22:30' === $sum[ $ce ]['shifts'][0]['start'], 'summary counts spots and skips missing events' );
+update_post_meta( $ce, '_vsu_release_mode', 'now' );
+vsu_release_on_save( $ce );
+vsu_call_off_event( $ce );
+vsu_call_off_event( $ce );
+t_travel( 19 * DAY_IN_SECONDS + 12 * HOUR_IN_SECONDS );
+vsu_send_due_reminders();
+t_ok( ! t_mails_to( 'moved@example.com' ) && ! vsu_event_is_visible( $ce ) && 'held' === vsu_event_state( $ce )['state'], 'called off: not shown, no reminder' );
+vsu_put_back_event( $ce );
+vsu_send_due_reminders();
+t_ok( 1 === count( t_mails_to( 'moved@example.com' ) ) && vsu_event_is_visible( $ce ) && 'now' === vsu_event_release_mode( $ce ), 'back on: shown again with its old setting, reminder goes out' );
+
 echo empty( $GLOBALS['vsu_fail'] ) ? "ALL PASS\n" : "SOME FAILED\n";

@@ -7,6 +7,7 @@
  *   _vsu_date          'Y-m-d'
  *   _vsu_location      free text
  *   _vsu_release_mode  auto (default) | now | hold
+ *   _vsu_called_off    set while the event is called off: the release mode to put back
  *   _vsu_released_at   local datetime the signups went public; '' = not yet
  * Shifts are rows in the vsu_shifts table (see data.php).
  *
@@ -130,6 +131,9 @@ function vsu_event_state( $event_id ) {
 	}
 	if ( ! $date ) {
 		return array( 'state' => 'draft', 'label' => __( 'No date set', 'volunteer-signup' ) );
+	}
+	if ( vsu_event_called_off( $event_id ) ) {
+		return array( 'state' => 'held', 'label' => __( 'Called off (not shown)', 'volunteer-signup' ) );
 	}
 	if ( $date < vsu_today() ) {
 		return array( 'state' => 'past', 'label' => __( 'Over', 'volunteer-signup' ) );

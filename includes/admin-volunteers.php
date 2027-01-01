@@ -63,7 +63,7 @@ function vsu_history_rows( $from = '', $to = '', $volunteer_id = 0 ) {
 	foreach ( $rows as $r ) {
 		$shift          = (object) array( 'start_at' => $r->start_at, 'end_at' => $r->end_at );
 		$r->worked      = 'confirmed' === $r->status ? vsu_signup_hours( $r, $shift ) : 0;
-		$r->noshow      = 'confirmed' === $r->status && ! $r->checked_in_at && vsu_ts( $r->end_at ) < $now;
+		$r->noshow      = 'confirmed' === $r->status && ! $r->checked_in_at && vsu_ts( $r->end_at ) < $now && ! vsu_event_called_off( $r->shift_event );
 		$r->event_title = null === $r->event_title ? __( '(deleted event)', 'volunteer-signup' ) : $r->event_title;
 	}
 	return $rows;

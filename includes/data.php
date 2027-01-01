@@ -251,7 +251,7 @@ function vsu_confirm_signup( $signup ) {
 		return 'cancelled';
 	}
 	$shift = vsu_get_shift( $signup->shift_id );
-	if ( ! $shift || vsu_ts( $shift->start_at ) <= vsu_ts( vsu_now() ) ) {
+	if ( ! $shift || vsu_ts( $shift->start_at ) <= vsu_ts( vsu_now() ) || vsu_event_called_off( $shift->event_id ) ) {
 		return 'closed';
 	}
 	if ( vsu_shift_taken( $shift->id, $signup->id ) + vsu_signup_spots( $signup ) > $shift->spots ) {

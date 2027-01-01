@@ -243,7 +243,7 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 		echo '<form method="post" action="' . $post . '">';
 		vsu_roster_hidden( 'checkin', $s->id, $sh );
 		echo '<button class="button button-primary vsu-checkin">' . esc_html__( 'Check in', 'volunteer-signup' ) . '</button></form>';
-		if ( $ended ) {
+		if ( $ended && ! vsu_event_called_off( $sh->event_id ) ) {
 			echo ' <span class="vsu-noshow">' . esc_html__( 'No-show', 'volunteer-signup' ) . '</span>';
 		}
 	}
