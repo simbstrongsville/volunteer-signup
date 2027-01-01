@@ -207,7 +207,7 @@ function vsu_roster_row( $s, $sh, $ended, $manage ) {
 	$post    = esc_url( admin_url( 'admin-post.php' ) );
 	echo '<tr class="' . ( $pending ? 'vsu-pending' : '' ) . '" data-name="' . esc_attr( strtolower( $s->name . ' ' . $s->email ) ) . '">';
 	$sp = vsu_signup_spots( $s );
-	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $sp > 1 ? ' <span class="vsu-x">×' . (int) $sp . '</span>' : '' ) . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
+	echo '<td><strong>' . esc_html( $s->name ) . '</strong>' . ( $sp > 1 ? ' <span class="vsu-x">(' . esc_html( sprintf( /* translators: %d: spots */ __( '%d spots', 'volunteer-signup' ), $sp ) ) . ')</span>' : '' ) . ( $pending ? ' <em>(' . esc_html__( 'not confirmed yet', 'volunteer-signup' ) . ')</em>' : '' )
 		. ( 'admin' === $s->source ? ' <span class="description">(' . esc_html__( 'added by staff', 'volunteer-signup' ) . ')</span>' : '' )
 		. ( '' !== trim( (string) $s->comment ) ? '<br><span class="vsu-comment">' . esc_html( $s->comment ) . '</span>' : '' );
 	if ( $manage ) { // Change spots and note (0.7.2).

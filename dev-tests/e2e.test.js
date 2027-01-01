@@ -170,7 +170,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await addf.locator('button').click();
   await a.waitForSelector('.notice');
   const caseyRows = a.locator('tr:has-text("Casey Walk")');
-  ok(await caseyRows.count() === 2 && (await caseyRows.nth(1).textContent()).includes('×3') && (await caseyRows.nth(0).textContent()).includes('Brought by the band director'), 'roster add: one form adds a person to two shifts (one with 3 spots) with a note');
+  ok(await caseyRows.count() === 2 && (await caseyRows.nth(1).textContent()).includes('(3 spots)') && (await caseyRows.nth(0).textContent()).includes('Brought by the band director'), 'roster add: one form adds a person to two shifts (one with 3 spots) with a note');
   ok((await caseyRows.nth(0).textContent()).includes('Check in'), 'roster add: not checked in when unticked');
   const resp = await a.goto(BASE + '/wp-admin/admin.php?page=vsu-settings');
   ok((await a.content()).includes('not allowed') || resp.status() === 403, 'helper cannot open settings');
@@ -191,7 +191,7 @@ const linkIn = (html, what) => { const m = html.match(new RegExp('href="([^"]*vs
   await row.locator('.vsu-edit button').click();
   await d.waitForSelector('.notice');
   const row2 = await d.locator('tr:has-text("Casey Walk")').first().textContent();
-  ok(row2.includes('×2') && row2.includes('Plus a friend'), 'roster: edit spots and note on a signup');
+  ok(row2.includes('(2 spots)') && row2.includes('Plus a friend'), 'roster: edit spots and note on a signup');
   await d.screenshot({ path: SHOTS + '/roster-desktop.png', fullPage: true });
 
   await d.goto(BASE + '/wp-admin/edit.php?post_type=vsu_event');

@@ -93,7 +93,7 @@
 		}
 		var who = el('span', 'ci-who');
 		var nm = el('span', 'ci-name', p.name);
-		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' ×' + p.spots)); }
+		if (p.spots > 1) { nm.appendChild(el('span', 'ci-x', ' (' + p.spots + ' spots)')); }
 		who.appendChild(nm);
 		if (p.aff || p.comment) { who.appendChild(el('span', 'ci-comment', [p.aff, p.comment].filter(Boolean).join(' · '))); }
 		var sub = p.checked ? p.at : (sh.over ? t.noshow : t.tapin);

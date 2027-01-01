@@ -330,6 +330,7 @@ t_ok( (int) $g1['term_id'] === vsu_events_group( array( $m_ev ) ) && 0 === vsu_e
 // Names and comments under each shift (show_names).
 $html = do_shortcode( '[volunteer_signups]' );
 t_ok( false !== strpos( $html, 'Mia Multi' ) && false !== strpos( $html, 'Bringing a friend' ) && false !== strpos( $html, 'vsu-people' ), 'signup page lists confirmed names and comments' );
+t_ok( 1 === preg_match( '#Mia Multi</span> \((<span class="vsu-person-x">[0-9]+ spots</span>, )?<span class="vsu-person-note">Bringing a friend</span>\)#', $html ), 'spots and note share one set of brackets' );
 $pend = vsu_upsert_volunteer( 'pend@example.com', 'Pending Person', '' );
 vsu_create_signup( vsu_event_shifts( $other )[1], $pend, 'pending' );
 t_ok( false === strpos( do_shortcode( '[volunteer_signups]' ), 'Pending Person' ), 'unconfirmed signups are not listed' );

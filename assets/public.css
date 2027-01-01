@@ -113,7 +113,7 @@ html.vsu-modal-on, html.vsu-modal-on body { overflow: hidden; }
 .vsu .vsu-people { list-style: none; margin: -.25em 0 0; padding: 0 0 .45em; font-size: .8em; line-height: 1.35; opacity: .8; }
 .vsu .vsu-people li { display: inline; margin: 0; padding: 0; }
 .vsu .vsu-people li:not(:last-child)::after { content: ", "; }
-.vsu-person-x { font-weight: bold; }
+.vsu-person-x { font-weight: bold; white-space: nowrap; }
 
 /* "Need to change your signup?" text link under each event (0.7.0). */
 /* Footer strip across the whole event card (0.7.4), so it reads as for the event, not the last shift.

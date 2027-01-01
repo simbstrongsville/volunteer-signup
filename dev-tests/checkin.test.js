@@ -139,7 +139,7 @@ for ( $n = 1; $n <= 35; $n++ ) {
     await p.selectOption('#ci-add-form [name=spots]', '2');
     await p.screenshot({ path: SHOTS + '/checkin-add-upcoming-phone.png' });
   });
-  ok((await p.locator('.ci-person', { hasText: 'Morgan Ahead' }).innerText()).includes('×2'), 'added to an upcoming shift with 2 spots');
+  ok((await p.locator('.ci-person', { hasText: 'Morgan Ahead' }).innerText()).includes('(2 spots)'), 'added to an upcoming shift with 2 spots');
   await p.screenshot({ path: SHOTS + '/checkin-upcoming-added-phone.png' });
   ok(wp("echo count( (array) get_option( 'vsu_dev_mails', array() ) );").trim() === '0', 'no email sent');
   await p.click('#ci-add-open');

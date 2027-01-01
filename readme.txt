@@ -1,7 +1,7 @@
 === Volunteer Sign Up ===
 Requires at least: 6.3
 Requires PHP: 7.4
-Stable tag: 0.13.1
+Stable tag: 0.13.2
 License: GPL-2.0-or-later
 
 Volunteer signups for every event: shifts with a set number of spots, email-confirmed signups, reminders, scheduled release of signups, email blasts to past volunteers, rosters with check-in, and hours history.
@@ -35,6 +35,9 @@ WP Mail SMTP on our site sends through the Google Workspace account president@. 
 * **Volunteer Check-in Helper**: only the rosters and the phone check-in page (check in and add walk-ins). Good for the person running the stand. They go straight to the phone check-in page when they sign in.
 
 == Changelog ==
+
+= 0.13.2 =
+* "×4" after a name now reads "(4 spots)"; on the sign up page it shares brackets with the note.
 
 = 0.13.1 =
 * Sign up pop-up: name and email side by side, Affiliation on its own full-width line.
@@ -237,3 +240,6 @@ The phone number is gone from the sign up forms, rosters, phone check-in, volunt
 
 == Volunteer Sign Up (0.13.1) ==
 In the Sign up pop-up, Your name and Email now each take half of the first line, and Affiliation has its own full-width line below them, so long choices show in full.
+
+== Volunteer Sign Up (0.13.2) ==
+Someone who took more than one spot now shows as "Name (4 spots)" instead of "Name ×4". On the sign up page, a note goes in the same brackets: "Name (4 spots, bringing my son)". The roster and the check-in page say "(4 spots)" too.

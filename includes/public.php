@@ -183,9 +183,15 @@ function vsu_shift_people_html( $shift ) {
 	foreach ( vsu_shift_signups( $shift->id, array( 'confirmed' ) ) as $p ) {
 		$sp      = vsu_signup_spots( $p );
 		$comment = trim( (string) $p->comment );
-		$out    .= '<li><span class="vsu-person">' . esc_html( $p->name ) . '</span>'
-			. ( $sp > 1 ? ' <span class="vsu-person-x">×' . $sp . '</span>' : '' )
-			. ( '' !== $comment ? ' <span class="vsu-person-note">(' . esc_html( $comment ) . ')</span>' : '' ) . '</li>';
+		// One set of brackets (0.13.2, Bob): "Name (4 spots, note)", "Name (4 spots)", "Name (note)".
+		$bits = array();
+		if ( $sp > 1 ) {
+			$bits[] = '<span class="vsu-person-x">' . esc_html( sprintf( /* translators: %d: spots */ __( '%d spots', 'volunteer-signup' ), $sp ) ) . '</span>';
+		}
+		if ( '' !== $comment ) {
+			$bits[] = '<span class="vsu-person-note">' . esc_html( $comment ) . '</span>';
+		}
+		$out .= '<li><span class="vsu-person">' . esc_html( $p->name ) . '</span>' . ( $bits ? ' (' . implode( ', ', $bits ) . ')' : '' ) . '</li>';
 	}
 	return $out ? '<ul class="vsu-people" aria-label="' . esc_attr__( 'Signed up', 'volunteer-signup' ) . '">' . $out . '</ul>' : '';
 }
